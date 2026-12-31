@@ -13,7 +13,7 @@ enum OnlineStatus { ONLINE OFFLINE WARNING PROCESSING }
 enum SensorType { GAS SMOKE TEMPERATURE HUMIDITY ELECTRICAL THERMAL OTHER }
 enum Severity { LOW MEDIUM HIGH CRITICAL }
 enum HazardType {
-  NO_HELMET NO_SAFETY_VEST NO_GLOVES NO_SAFETY_SHOES
+  NO_HELMET NO_SAFETY_VEST NO_GLOVES NO_SAFETY_SHOES NO_GOGGLES NO_MASK NO_HARNESS
   GAS_LEAK SMOKE FIRE HIGH_TEMPERATURE THERMAL_ANOMALY ELECTRICAL_ANOMALY
   RESTRICTED_ZONE UNKNOWN_HAZARD OTHER
 }
@@ -113,6 +113,8 @@ model Sensor {
   warningThreshold  Float?
   criticalThreshold Float?
   lowWarningThreshold Float?
+  calOffset Float @default(0)
+  calScale  Float @default(1)
   requiredAbnormalReadings Int    @default(2)
   rateOfChangeLimit        Float?
   staleAfterSeconds        Int    @default(60)
@@ -131,6 +133,7 @@ model SensorReading {
   sensorId  String
   sensor    Sensor   @relation(fields: [sensorId], references: [id], onDelete: Cascade)
   value     Float?
+  rawValue  Float?
   unit      String
   grid      Json?
   timestamp DateTime
@@ -346,4 +349,10 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model StoredImage {
+  key       String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
 }

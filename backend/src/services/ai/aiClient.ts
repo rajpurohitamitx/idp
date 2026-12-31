@@ -4,6 +4,7 @@ import type { Detection } from '../../types';
 
 export interface AiAnalysisResponse {
   imageId: string; modelName: string; modelVersion: string; processingTimeMs: number; detections: Detection[];
+  trainedModelLoaded?: boolean; capabilities?: Record<string, string>;
 }
 
 export async function analyzeImage(imageId: string, buf: Buffer, mimeType: string): Promise<AiAnalysisResponse> {
@@ -25,4 +26,14 @@ export async function analyzeImage(imageId: string, buf: Buffer, mimeType: strin
 export async function aiServiceHealthy(): Promise<boolean> {
   try { const r = await fetch(`${env.AI_SERVICE_URL}/health`, { signal: AbortSignal.timeout(3000) }); return r.ok; }
   catch { return false; }
+}
+
+export interface AiServiceStatus { status: string; model: string; modelVersion: string; trainedModelLoaded: boolean; capabilities: Record<string, string>; safetyNotice: string }
+
+export async function getAiServiceStatus(): Promise<AiServiceStatus | null> {
+  try {
+    const r = await fetch(`${env.AI_SERVICE_URL}/health`, { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return null;
+    return await r.json() as AiServiceStatus;
+  } catch { return null; }
 }

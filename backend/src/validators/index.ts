@@ -39,7 +39,8 @@ export const sensorSchema = z.object({
   location: z.string().min(1), deviceId: opt(z.string()),
   warningThreshold: opt(z.number()), criticalThreshold: opt(z.number()), lowWarningThreshold: opt(z.number()),
   requiredAbnormalReadings: z.number().int().min(1).max(50).optional(),
-  rateOfChangeLimit: opt(z.number().positive()), staleAfterSeconds: z.number().int().min(5).max(86400).optional(),
+  rateOfChangeLimit: opt(z.number().positive()),
+  calOffset: z.number().finite().optional(), calScale: z.number().finite().refine((n) => n !== 0, 'scale cannot be 0').optional(), staleAfterSeconds: z.number().int().min(5).max(86400).optional(),
 });
 export const sensorUpdateSchema = sensorSchema.partial();
 
@@ -81,7 +82,7 @@ export const zoneSchema = z.object({
 export const zoneUpdateSchema = zoneSchema.partial();
 
 export const incidentCreateSchema = z.object({
-  type: z.enum(['NO_HELMET', 'NO_SAFETY_VEST', 'NO_GLOVES', 'NO_SAFETY_SHOES', 'GAS_LEAK', 'SMOKE', 'FIRE', 'HIGH_TEMPERATURE', 'THERMAL_ANOMALY', 'ELECTRICAL_ANOMALY', 'RESTRICTED_ZONE', 'UNKNOWN_HAZARD', 'OTHER']),
+  type: z.enum(['NO_HELMET', 'NO_SAFETY_VEST', 'NO_GLOVES', 'NO_SAFETY_SHOES', 'NO_GOGGLES', 'NO_MASK', 'NO_HARNESS', 'GAS_LEAK', 'SMOKE', 'FIRE', 'HIGH_TEMPERATURE', 'THERMAL_ANOMALY', 'ELECTRICAL_ANOMALY', 'RESTRICTED_ZONE', 'UNKNOWN_HAZARD', 'OTHER']),
   severity: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']), location: z.string().min(1), notes: z.string().max(2000).optional(),
 });
 export const incidentUpdateSchema = z.object({ notes: z.string().max(2000).optional(), severity: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional() });

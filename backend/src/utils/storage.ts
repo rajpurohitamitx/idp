@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { prisma } from '../config/db';
 import { env } from '../config/env';
 
 export interface ImageStorage {
@@ -24,4 +25,15 @@ class LocalImageStorage implements ImageStorage {
     return fs.readFile(full);
   }
 }
-export const imageStorage: ImageStorage = new LocalImageStorage();
+// Serverless disks are wiped, so keep images in the database there (move to object storage as volume grows).
+class DbImageStorage implements ImageStorage {
+  async save(key: string, data: Buffer) {
+    await prisma.storedImage.create({ data: { key, data } });
+    return key;
+  }
+  async read(key: string) {
+    const row = await prisma.storedImage.findUniqueOrThrow({ where: { key } });
+    return Buffer.from(row.data);
+  }
+}
+export const imageStorage: ImageStorage = process.env.VERCEL ? new DbImageStorage() : new LocalImageStorage();

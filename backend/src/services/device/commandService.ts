@@ -23,8 +23,8 @@ export async function nextCommandsForDevice(deviceDbId: string) {
   return pending;
 }
 
-export async function acknowledgeCommand(input: { commandId: string; deviceId: string; status: CommandStatus; result?: unknown }) {
+export async function acknowledgeCommand(input: { commandId: string; deviceId: string; status: CommandStatus; result?: unknown }, deviceDbId: string) {
   const cmd = await prisma.deviceCommand.findUnique({ where: { commandId: input.commandId } });
-  if (!cmd) throw notFound(`Unknown command ${input.commandId}`);
+  if (!cmd || cmd.deviceId !== deviceDbId || ['COMPLETED', 'FAILED', 'EXPIRED'].includes(cmd.status)) throw notFound(`Unknown command ${input.commandId}`);
   return prisma.deviceCommand.update({ where: { id: cmd.id }, data: { status: input.status, result: input.result as any } });
 }

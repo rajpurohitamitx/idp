@@ -3,7 +3,6 @@ import { emit } from '../../sockets';
 import { newId } from '../../utils/ids';
 import type { HazardSource, HazardType, Severity } from '../../types';
 import { findCorrelations, fuseConfidence, fusedHazardType, type FusionEvent } from '../fusion/fusionEngine';
-import { severityForFusion } from '../hazard/severityEngine';
 import { getConfig } from '../../config/settings';
 
 export interface CreateHazardInput {
@@ -14,9 +13,11 @@ export interface CreateHazardInput {
 
 export async function createHazard(input: CreateHazardInput) {
   const cfg = await getConfig();
+  // V2.0 rule: one source alone is never CRITICAL; that needs sensor plus camera.
+  if (input.severity === 'CRITICAL') input = { ...input, severity: 'HIGH' };
   const hazard = await prisma.hazard.create({
     data: {
-      hazardId: newId('HZ'), type: input.type, severity: input.severity, location: input.location, source: input.source,
+      hazardId: newId('HZ'), type: input.type, severity: input.severity === 'CRITICAL' ? 'HIGH' : input.severity, location: input.location, source: input.source,
       cameraId: input.cameraId ?? undefined, sensorId: input.sensorId ?? undefined, imageId: input.imageId ?? undefined, workerId: input.workerId ?? undefined,
       confidence: input.confidence ?? undefined, details: (input.details ?? {}) as any,
     },
@@ -38,7 +39,11 @@ export async function createHazard(input: CreateHazardInput) {
     const match = matches[0];
     const matchRow = candidates.find((c) => c.id === match.id)!;
     const fusedType = fusedHazardType(input.source === 'CAMERA' ? input.type : (matchRow.type as HazardType), input.source === 'SENSOR' ? input.type : (matchRow.type as HazardType));
-    const fusedSeverity = severityForFusion(input.severity, matchRow.severity as Severity);
+    // Correlation alone is not a validated basis for escalating to CRITICAL.
+    // Preserve the strongest source severity, capped at HIGH pending site validation.
+    const severityRank: Record<Severity, number> = { LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3 };
+    const strongest = severityRank[input.severity] >= severityRank[matchRow.severity as Severity] ? input.severity : matchRow.severity as Severity;
+    const fusedSeverity = (strongest === 'CRITICAL' ? 'HIGH' : strongest) as Severity;
     const fusedConfidence = fuseConfidence(input.confidence ?? 0.7, matchRow.confidence ?? 0.7);
     const fused = await prisma.hazard.create({
       data: {
@@ -61,7 +66,7 @@ export async function createHazard(input: CreateHazardInput) {
     },
   });
   emit('new_alert', serializeAlert(alert));
-  if (alertHazard.type === 'NO_HELMET' || alertHazard.type === 'NO_SAFETY_VEST' || alertHazard.type === 'NO_GLOVES' || alertHazard.type === 'NO_SAFETY_SHOES') {
+  if (alertHazard.type === 'NO_HELMET' || alertHazard.type === 'NO_SAFETY_VEST' || alertHazard.type === 'NO_GLOVES' || alertHazard.type === 'NO_SAFETY_SHOES' || alertHazard.type === 'NO_GOGGLES' || alertHazard.type === 'NO_MASK' || alertHazard.type === 'NO_HARNESS') {
     emit('ppe_violation', serializeHazard(alertHazard));
   }
 

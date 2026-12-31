@@ -1,85 +1,124 @@
 # Industrial Guardian
 
-AI-powered industrial safety, PPE & hazard detection platform. Two real input pipelines (camera →
-AI vision, and sensor hardware → threshold/anomaly analysis) feed a data-fusion + hazard + severity
-+ alert engine, backed by PostgreSQL and delivered live to a React dashboard over Socket.IO.
+Industrial Guardian is an industrial monitoring and decision-support platform. It brings camera analysis, PPE screening, device/sensor telemetry, rule-based anomaly detection, incident workflows and a live operations dashboard into one application.
 
-```
-industrial-guardian/
-├── backend/              Node.js + TypeScript + Express + Prisma + PostgreSQL + Socket.IO
-├── ai-service/            Python + FastAPI + OpenCV — separate, replaceable detection model
-├── frontend/              React + TypeScript + Vite + Tailwind + Recharts
-├── hardware-integration/  ESP32 example firmware, RFID module, protocol docs, Python test clients
-└── database/              (Prisma manages schema/migrations from backend/prisma)
-```
+> **Safety boundary:** This software is not a certified safety system. It must not replace certified fire detection, emergency alarms, emergency stops, machine guarding, evacuation systems or site procedures. AI results are advisory and require site-specific validation and operator review.
 
-## Quick start
+## Final product scope
 
-### 1. Everything at once (recommended)
-```
+1. **PPE intelligence:** a pluggable ONNX detector integration for the supported classes in its checkpoint; unobserved/unsupported PPE remains unknown, not compliant.
+2. **Fire and smoke:** capability reserved in the architecture, but no validated trained fire/smoke detector is included. No colour heuristic is treated as a fire alarm.
+3. **Worker falls:** the referenced PPE checkpoint has a single-frame fall class; temporal fall tracking and site validation are still required.
+4. **Restricted zones:** zone configuration and management are present; camera-to-zone geometry/tracking must be completed and validated before claiming automatic detection.
+5. **OpenCV:** image decoding/preprocessing and vision pipeline support.
+6. **IoT monitoring:** backend device/sensor ingestion and ESP32 example firmware; physical commissioning is site-dependent.
+7. **Machine-learning anomaly detection:** offline IsolationForest training utility; production live inference is not connected. Current live alerts use statistical/rate-of-change rules.
+8. **Predictive maintenance:** not implemented; requires labelled fault histories, asset context and validated models.
+9. **Camera/sensor fusion:** conservative event correlation rules; site-specific calibration and failure-mode testing required.
+10. **Intelligent alerts:** alert/hazard generation, severity logic, event deduplication/cooldowns and operator workflows.
+11. **Incident management:** incident, alert, audit, access, worker, device, sensor and camera workflows.
+12. **Premium dashboard:** responsive React dashboard with live status, capability transparency, camera analysis, sensors, alerts, incidents and restricted-zone configuration.
+
+The dashboard intentionally reports unavailable/unvalidated capabilities instead of fabricating activity or model readiness.
+
+## Architecture
+
+- `frontend/` — React, TypeScript, Vite, Tailwind and Recharts.
+- Root `src/` — canonical Node.js/Express/TypeScript backend, Prisma and Socket.IO.
+- `prisma/` — PostgreSQL schema and seed entry point.
+- `ai-service/` — Python FastAPI, OpenCV preprocessing and replaceable ONNX detector.
+- `ml/` — offline vision dataset audit/training/evaluation and sensor anomaly training utilities.
+- `datasets/` — dataset source catalogue and provenance register. This is a research register, not a bundled image dataset.
+- `hardware-integration/` — ESP32 firmware examples and camera/sensor test clients.
+- `docker-compose.production.yml` — production-oriented self-hosted stack.
+
+## Local development
+
+Requirements: Node.js 24 (matches the backend package engine), npm, Python 3.11+, and PostgreSQL. Docker Compose is the simplest route for the application services.
+
+### Development Compose
+
+```bash
+cp .env.example .env
+# Set a unique JWT_SECRET (32+ random characters) in .env.
 docker compose up --build
-docker compose exec backend npx prisma migrate deploy
-docker compose exec backend npm run seed
 ```
-Frontend: http://localhost:5173 — log in with `admin@demo.industrialguardian.local` / `Admin@12345`
-Backend API docs: http://localhost:4000/api-docs
 
-### 2. Or run each service manually
-```
-# Backend
-cd backend && cp .env.example .env && npm install
-npm run prisma:migrate && npm run seed && npm run dev
+The development Compose file exposes the dashboard at `http://localhost:5173`, API at `http://localhost:4000`, and AI service at `http://localhost:8001`. It defaults to the explicitly degraded OpenCV heuristic backend so the development stack can start without model weights; this mode is not a safety detector. It uses a local development database password and must not be exposed directly to the public internet. No default administrator password is provided; create an administrator through the supported admin provisioning flow or a secure database provisioning procedure.
 
+### Run tests
+
+```bash
 # AI service
-cd ai-service && python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt && cp .env.example .env
-uvicorn app.main:app --reload --port 8001
+cd ai-service
+python -m pip install -r requirements.txt
+python -m pytest -q tests
+cd ..
 
-# Frontend
-cd frontend && cp .env.example .env && npm install && npm run dev
+# Backend unit tests
+npm ci
+npm test
+
+# Frontend production build
+cd frontend
+npm ci
+npm run build
 ```
 
-## Connecting real ESP32 hardware
-1. Register the device + its cameras/sensors via the API (see `hardware-integration/protocols/README.md`
-   and the Swagger docs at `/api-docs` for exact payloads) — get back a `deviceToken` (prefix `igd_`).
-2. Edit `hardware-integration/esp32/sensor_controller/sensor_controller.ino` or `camera_node/camera_node.ino`
-   with your WiFi credentials, your machine's LAN IP as `BACKEND_URL`, and the device token.
-3. **Calibrate sensors first**: flash `hardware-integration/esp32/calibration/sensor_calibration.ino`
-   (no WiFi/backend needed) to get real measured constants for your exact wiring before touching the
-   full firmware — see comments in that file.
-4. No physical hardware yet? Use `hardware-integration/camera/mock_hardware_client.py` (simulated
-   sensor/RFID/image events) or `webcam_client.py` (streams a real laptop webcam into the real pipeline)
-   to prove the full chain works first.
+Backend integration tests require a disposable PostgreSQL database. See `backend/tests/integration/` and the test configuration before running them.
 
-## Core design decisions (per the spec)
-- **No hard-coded thresholds**: `backend/src/config/defaults.ts` holds defaults; every value is
-  overridable at runtime via `PUT /api/settings` (admin-only).
-- **False-positive protection**: camera hazards require N consecutive qualifying frames; sensor
-  hazards require persistent abnormal readings; both have cooldowns.
-- **Anomaly detection beyond simple thresholds**: combines rate-of-change and robust (median/MAD)
-  statistical deviation — catches a climbing series like `30,31,31,32,45,47,49`.
-- **Camera + sensor fusion**: only correlates opposite-source events sharing a location, a related
-  hazard type, and a configurable time window — never blindly combines unrelated events.
-- **Hardware is dumb, backend is smart**: sensors send raw values; the backend owns all
-  threshold/anomaly/severity decisions. Device auth (hashed tokens) is entirely separate from user JWTs.
-- **Demo mode**: `/api/demo/*` is explicitly separate from real ingestion endpoints; every record it
-  creates is flagged `isDemo: true`.
+## AI model and dataset status
 
-## Entry PPE workflow
-`POST /api/access-events` records the RFID identification (`decision: PENDING_PPE`). The gate camera
-then calls `POST /api/access-events/:eventId/entry-check` (multipart: `image`, `cameraId`) — runs the
-same AI pipeline, resolves the decision to `APPROVED` or `DENIED`.
+No third-party image dataset or trained checkpoint is bundled. The existing PPE model downloader points to a published SafetyVision ONNX checkpoint whose model card identifies AGPL-3.0. Review the exact model card, weights and licence obligations before any proprietary/commercial deployment. If the weights are absent, production Compose intentionally fails visibly when configured for `MODEL_BACKEND=yolo`; do not silently substitute heuristic detections for safety decisions.
 
-## Tests
-- Unit tests for every decision engine (no database needed): `cd backend && npm test`
-- Integration tests against a real (disposable) Postgres:
-  `DATABASE_URL=postgresql://guardian:change_me@localhost:5432/industrial_guardian_test npm run test:integration`
-- AI-service tests: `cd ai-service && pytest`
+The dataset catalogue contains candidate sources and licensing caveats. Public availability is not proof that every embedded image is cleared for commercial training. Review source lineage, image-level rights, attribution, labels, duplicates and split leakage before training. Non-commercial datasets must not be used for commercial training without separate permission.
 
-## Known limitations
-- Swagger doc covers all main resources but isn't exhaustive on every edge case — the Zod validators
-  in `backend/src/validators/index.ts` are the actual source of truth for request validation.
-- No visual restricted-zone region editor in earlier versions is now included (drag-to-draw rectangle
-  on the Restricted Zones page).
-- Mobile inspection robot, predictive maintenance, biometric ID — explicitly out of scope for v1 per
-  the spec's own "future extensibility" section.
+### Download the referenced PPE checkpoint
+
+In a network-enabled environment, after reviewing its licence:
+
+```bash
+cd ai-service
+python -m pip install -r requirements.txt
+python scripts/get_model.py
+```
+
+The expected path is `ai-service/models/model.onnx`. Set `MODEL_BACKEND=yolo` only after confirming the weights and licence. The checkpoint does not provide validated fire/smoke, safety-shoe or temporal fall detection.
+
+### Dataset audit and model training
+
+Training requires rights-cleared, correctly labelled data and a compatible PyTorch/Ultralytics installation. The training stack's own licence must also be reviewed.
+
+```bash
+python -m pip install -r ml/vision/requirements-training.txt
+python ml/vision/validate_dataset.py path/to/data.yaml
+python ml/vision/audit_dataset.py path/to/data.yaml --report datasets/audit-report.json
+python ml/vision/train_detector.py --data path/to/data.yaml --epochs 100 --imgsz 640 --batch 8
+```
+
+Evaluate only on an independent site/camera/time-held-out dataset. Report per-class precision, recall, mAP, false-negative rate and confidence intervals. Training completion alone is not an acceptance result. Follow `ml/vision/TRAINING-AND-VALIDATION.md`.
+
+## Production-oriented self-hosted deployment
+
+1. Obtain a server with Docker Engine and Docker Compose, persistent storage and adequate CPU/GPU resources for the selected inference workload.
+2. Copy `.env.example` to `.env` and replace every placeholder with unique secrets. Never commit `.env`.
+3. Set `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `JWT_SECRET` (32+ random characters), `FRONTEND_URL`, `API_PORT` and `WEB_PORT`.
+4. Resolve model and dataset licences. Place a reviewed model at `ai-service/models/model.onnx` and explicitly set `MODEL_BACKEND=yolo` in `.env`. Production Compose defaults to YOLO if the variable is unset; a missing model should fail visibly.
+5. Start the stack:
+
+```bash
+docker compose -f docker-compose.production.yml --env-file .env up --build -d
+```
+
+6. Put TLS/reverse proxy and appropriate access controls in front of the public frontend/API. Keep PostgreSQL and AI service private. Configure backups, retention, monitoring, log rotation and restore drills.
+7. Run the acceptance checklist in `DEPLOYMENT-READINESS.md` before any supervised pilot.
+
+Cloud deployment cannot be completed from source alone: it requires a hosting account, DNS/domain, secret values, database/storage resources, billing and site configuration. Never paste secrets into chat.
+
+## Hardware commissioning
+
+Use the calibration sketch first. Calibrate each sensor against an appropriate reference, document units and sample rates, and test power/network loss, clock drift, duplicate/out-of-order readings and restart recovery. Example ESP32 firmware is not proof of a commissioned sensor installation.
+
+## Release acceptance boundary
+
+This source package is an engineering release candidate. AI weights, third-party datasets, real factory data and physical hardware are not included. No claim of universal hazard coverage, a particular real-world accuracy, certification or production validation is made. See `FINAL-RELEASE-STATUS.md` for the exact status and remaining gates.

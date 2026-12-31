@@ -1,5 +1,5 @@
 import { prisma } from '../config/db';
-import { h, ok, notFound, badRequest } from '../utils/http';
+import { h, ok, notFound, badRequest, forbidden } from '../utils/http';
 import { audit } from '../utils/audit';
 import { cameraSchema, cameraUpdateSchema, imageFieldsSchema } from '../validators';
 import { issueCaptureCommand } from '../services/device/commandService';
@@ -34,6 +34,8 @@ export const deleteCamera = h(async (req, res) => {
 });
 
 export const cameraHeartbeat = h(async (req, res) => {
+  const own = await prisma.camera.findUnique({ where: { cameraId: req.params.id } });
+  if (!own || own.deviceId !== req.device!.id) throw forbidden('Camera does not belong to this device');
   const camera = await prisma.camera.update({ where: { cameraId: req.params.id }, data: { status: 'ONLINE', lastHeartbeat: new Date() } });
   ok(res, { status: camera.status });
 });
@@ -48,8 +50,12 @@ export const analyzeImageUpload = h(async (req, res) => {
   const mime = sniffImage(req.file.buffer);
   if (!mime) throw badRequest('File content does not match an allowed image type (JPEG/PNG/WebP)');
   const fields = imageFieldsSchema.parse(req.body);
+  if (req.device) {
+    const cam = await prisma.camera.findUnique({ where: { cameraId: fields.cameraId } });
+    if (!cam || cam.deviceId !== req.device.id) throw forbidden('Camera does not belong to this device');
+  }
   const result = await ingestImage({
-    buf: req.file.buffer, mimeType: mime, cameraId: fields.cameraId, deviceId: fields.deviceId ?? req.device?.deviceId,
+    buf: req.file.buffer, mimeType: mime, cameraId: fields.cameraId, deviceId: req.device?.deviceId ?? fields.deviceId,
     capturedAt: fields.timestamp, location: fields.location, purpose: 'MONITORING',
   });
   ok(res, {

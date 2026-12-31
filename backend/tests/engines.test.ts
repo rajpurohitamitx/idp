@@ -99,8 +99,8 @@ describe('camera + sensor fusion', () => {
     expect(findCorrelations({ ...cam, type: 'NO_HELMET' }, [sen], DEFAULT_CONFIG.fusion)).toHaveLength(0);
     expect(findCorrelations(cam, [{ ...sen, source: 'CAMERA' as const }], DEFAULT_CONFIG.fusion)).toHaveLength(0);
   });
-  it('fuses confidence and type', () => {
-    expect(fuseConfidence(0.91, 0.9)).toBeGreaterThan(0.98);
+  it('uses the weaker source score conservatively and fuses type', () => {
+    expect(fuseConfidence(0.91, 0.9)).toBe(0.9);
     expect(fusedHazardType('SMOKE', 'GAS_LEAK')).toBe('SMOKE');
   });
 });

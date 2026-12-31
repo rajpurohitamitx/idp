@@ -2,9 +2,9 @@ import { prisma } from '../config/db';
 import { h, ok, notFound } from '../utils/http';
 import { audit } from '../utils/audit';
 import { sensorSchema, sensorUpdateSchema, readingBatchSchema, singleReadingSchema } from '../validators';
-import { ingestReading, ingestBatch } from '../services/sensor/sensorIngestService';
+import { ingestReading, ingestBatch, assertOwnsSensor } from '../services/sensor/sensorIngestService';
 
-const safe = (s: any) => ({ id: s.id, sensorId: s.sensorId, name: s.name, type: s.type, unit: s.unit, location: s.location, status: s.status, warningThreshold: s.warningThreshold, criticalThreshold: s.criticalThreshold, lowWarningThreshold: s.lowWarningThreshold, lastValue: s.lastValue, lastReadingAt: s.lastReadingAt, deviceId: s.deviceId });
+const safe = (s: any) => ({ id: s.id, sensorId: s.sensorId, name: s.name, type: s.type, unit: s.unit, location: s.location, status: s.status, warningThreshold: s.warningThreshold, criticalThreshold: s.criticalThreshold, lowWarningThreshold: s.lowWarningThreshold, lastValue: s.lastValue, calOffset: s.calOffset, calScale: s.calScale, lastReadingAt: s.lastReadingAt, deviceId: s.deviceId });
 
 export const listSensors = h(async (_req, res) => ok(res, (await prisma.sensor.findMany({ orderBy: { createdAt: 'desc' } })).map(safe)));
 export const getSensor = h(async (req, res) => {
@@ -35,6 +35,7 @@ export const deleteSensor = h(async (req, res) => {
 
 export const postReading = h(async (req, res) => {
   const input = singleReadingSchema.parse(req.body);
+  if (req.device) await assertOwnsSensor(req.device.deviceId, req.params.id);
   const result = await ingestReading(req.device?.deviceId ?? null, { ...input, sensorId: req.params.id, timestamp: input.timestamp ?? new Date(), eventId: input.eventId });
   ok(res, { accepted: !result.duplicate ? 1 : 0, duplicate: result.duplicate, hazardCreated: !!('hazard' in result && result.hazard) }, 'Reading recorded', 201);
 });

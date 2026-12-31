@@ -2,3 +2,15 @@ node_modules
 dist
 .env
 storage
+# Downloaded datasets and trained model artefacts
+/datasets/downloads/
+/datasets/vision/
+/ml/models/
+/ml/vision/runs/
+/ai-service/models/*.onnx
+/ai-service/models/*.pt
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
