@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import * as c from '../controllers/demoController';
+import { authenticate, authorize } from '../middleware/auth';
 const r = Router();
+r.use(authenticate, authorize('ADMIN'));
+r.get('/status', c.status);
 r.post('/seed', c.seed);
 r.post('/simulate/ppe-violation', c.ppe);
 r.post('/simulate/fusion', c.fusion);

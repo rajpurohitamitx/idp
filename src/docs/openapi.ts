@@ -243,7 +243,7 @@ export const openapiDocument = {
 
     '/health': { get: { tags: ['Health'], summary: 'Service health', security: [], responses: { 200: { description: 'Healthy' }, 503: { description: 'Degraded' } } } },
 
-    '/demo/seed': { post: { tags: ['Demo Mode'], summary: 'Seed demo users/devices/cameras/sensors/history, every record isDemo=true', security: [], responses: { 200: success({ type: 'object' }), 403: errorResponse('DEMO_MODE_ENABLED=false') } } },
+    '/demo/seed': { post: { tags: ['Demo Mode'], summary: 'Seed demo devices/cameras/sensors/worker/history without creating user accounts; every record isDemo=true', security: [], responses: { 200: success({ type: 'object' }), 403: errorResponse('DEMO_MODE_ENABLED=false') } } },
     '/demo/simulate/ppe-violation': { post: { tags: ['Demo Mode'], summary: 'Simulate a camera PPE violation end-to-end', security: [], responses: { 200: success({ type: 'object' }) } } },
     '/demo/simulate/fusion': { post: { tags: ['Demo Mode'], summary: 'Simulate the camera+sensor smoke/gas fusion scenario', security: [], responses: { 200: success({ type: 'object' }) } } },
     '/demo/simulate/access': { post: { tags: ['Demo Mode'], summary: 'Simulate an RFID access event', security: [], responses: { 200: success({ type: 'object' }) } } },

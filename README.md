@@ -122,3 +122,15 @@ Use the calibration sketch first. Calibrate each sensor against an appropriate r
 ## Release acceptance boundary
 
 This source package is an engineering release candidate. AI weights, third-party datasets, real factory data and physical hardware are not included. No claim of universal hazard coverage, a particular real-world accuracy, certification or production validation is made. See `FINAL-RELEASE-STATUS.md` for the exact status and remaining gates.
+
+
+## Demo simulations
+
+The Settings page exposes individual demo scenarios and **Run All Simulations**. These endpoints require an authenticated ADMIN and are disabled unless `DEMO_MODE_ENABLED=true` is set in the backend environment. Keep the setting `false` in production unless you intentionally want to generate clearly labelled demo records in that production database. After changing the environment variable, restart or redeploy the backend and reload Settings. Demo seeding creates demo devices, cameras, sensors and a demo worker record; it does not create staff login accounts.
+
+
+## Deployment note: demo simulations and hardware page
+
+The Settings simulation controls call the authenticated `/api/demo/*` endpoints. Set `DEMO_MODE_ENABLED=true` in the Vercel project environment used by the API function (Production, and Preview if testing Preview), then redeploy. The UI keeps simulation buttons clickable so a disabled backend returns its actual error instead of silently disabling the controls. Use demo mode only in a controlled test environment; generated records are marked as demo data.
+
+The Hardware Centre loads devices from `/api/devices` and controller diagnostics from `/api/v1/hardware/:deviceId/diagnostics`. If a controller has no diagnostics yet, the page now safely displays an empty state rather than crashing. A page-level error boundary also displays an actionable error instead of a blank screen.

@@ -4,6 +4,7 @@ import { seedDemoData, simulatePpeViolation, simulateSmokeAndGasFusion, simulate
 
 function requireDemo() { if (!env.DEMO_MODE_ENABLED) throw forbidden('Demo mode is disabled (DEMO_MODE_ENABLED=false)'); }
 
+export const status = h(async (_req, res) => ok(res, { enabled: env.DEMO_MODE_ENABLED }));
 export const seed = h(async (_req, res) => { requireDemo(); ok(res, await seedDemoData(), 'Demo data seeded — all records flagged isDemo=true'); });
 export const ppe = h(async (_req, res) => { requireDemo(); ok(res, await simulatePpeViolation(), 'Simulated PPE violation — NOT real hardware data'); });
 export const fusion = h(async (_req, res) => { requireDemo(); ok(res, await simulateSmokeAndGasFusion(), 'Simulated camera+sensor fusion — NOT real hardware data'); });
