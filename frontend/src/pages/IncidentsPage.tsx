@@ -5,11 +5,14 @@ import { SeverityBadge } from '../components/SeverityBadge';
 
 export function IncidentsPage() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
-  const refresh = () => incidentService.listIncidents().then(setIncidents);
+  const [notice, setNotice] = useState('');
+  const refresh = () => incidentService.listIncidents().then(setIncidents).catch(() => setNotice('Could not load incidents. Check API connection.'));
+  const resolve = async (id: string) => { try { await incidentService.resolveIncident(id); setNotice('Incident marked resolved.'); await refresh(); } catch (e:any) { setNotice(e?.response?.data?.error?.message || 'Could not resolve incident.'); } };
   useEffect(() => { refresh(); }, []);
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Incidents</h1>
+      {notice && <div role="status" className="card p-3 text-sm">{notice}</div>}
       <table className="w-full text-sm card">
         <thead><tr className="text-left text-xs text-slate-500 border-b border-line"><th className="p-3">ID</th><th className="p-3">Severity</th><th className="p-3">Location</th><th className="p-3">Source</th><th className="p-3">Status</th><th className="p-3">Detected</th><th className="p-3"></th></tr></thead>
         <tbody>
@@ -21,7 +24,7 @@ export function IncidentsPage() {
               <td className="p-3 text-slate-400">{i.source}</td>
               <td className="p-3"><span className="badge bg-panel2 text-slate-300">{i.status}</span></td>
               <td className="p-3 text-slate-400">{new Date(i.detectedAt).toLocaleString()}</td>
-              <td className="p-3">{i.status !== 'RESOLVED' && <button className="btn btn-ghost" onClick={() => incidentService.resolveIncident(i.incidentId).then(refresh)}>Resolve</button>}</td>
+              <td className="p-3">{i.status !== 'RESOLVED' && <button className="btn btn-ghost" onClick={() => resolve(i.incidentId)}>Resolve</button>}</td>
             </tr>
           ))}
         </tbody>

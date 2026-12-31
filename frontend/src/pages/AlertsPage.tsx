@@ -7,17 +7,19 @@ import { useSocketEvent } from '../hooks/useSocketEvent';
 
 export function AlertsPage() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const refresh = () => alertService.listAlerts().then(setAlerts);
+  const [notice, setNotice] = useState('');
+  const refresh = () => alertService.listAlerts().then(setAlerts).catch(() => setNotice('Could not load alerts. Check API connection.'));
   useEffect(() => { refresh(); }, []);
   useLive(refresh);
   useSocketEvent('new_alert', refresh);
   useSocketEvent('alert_updated', refresh);
 
-  const act = async (fn: (id: string) => Promise<any>, id: string) => { await fn(id); refresh(); };
+  const act = async (fn: (id: string) => Promise<any>, id: string) => { try { await fn(id); setNotice('Alert updated.'); await refresh(); } catch (e:any) { setNotice(e?.response?.data?.error?.message || 'Alert update failed.'); } };
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Alerts</h1>
+      {notice && <div role="status" className="card p-3 text-sm">{notice}</div>}
       <div className="space-y-3">
         {alerts.map((a) => (
           <div key={a.id} className="card p-4 flex items-center justify-between">
