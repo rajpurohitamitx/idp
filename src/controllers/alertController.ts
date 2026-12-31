@@ -6,7 +6,7 @@ import { resolveSchema } from '../validators';
 
 export const listAlerts = h(async (req, res) => {
   const { status, severity } = req.query as Record<string, string | undefined>;
-  const alerts = await prisma.alert.findMany({ where: { status: status as any, severity: severity as any }, orderBy: { createdAt: 'desc' }, take: 200, include: { hazard: true } });
+  const alerts = await prisma.alert.findMany({ where: { isDemo: false, status: status as any, severity: severity as any }, orderBy: { createdAt: 'desc' }, take: 200, include: { hazard: true } });
   ok(res, alerts);
 });
 

@@ -6,11 +6,11 @@ import { ingestReading, ingestBatch, assertOwnsSensor } from '../services/sensor
 
 const safe = (s: any) => ({ id: s.id, sensorId: s.sensorId, name: s.name, type: s.type, unit: s.unit, location: s.location, status: s.status, warningThreshold: s.warningThreshold, criticalThreshold: s.criticalThreshold, lowWarningThreshold: s.lowWarningThreshold, lastValue: s.lastValue, calOffset: s.calOffset, calScale: s.calScale, lastReadingAt: s.lastReadingAt, deviceId: s.deviceId });
 
-export const listSensors = h(async (_req, res) => ok(res, (await prisma.sensor.findMany({ orderBy: { createdAt: 'desc' } })).map(safe)));
+export const listSensors = h(async (_req, res) => ok(res, (await prisma.sensor.findMany({ where: { isDemo: false }, orderBy: { createdAt: 'desc' } })).map(safe)));
 export const getSensor = h(async (req, res) => {
   const s = await prisma.sensor.findUnique({ where: { sensorId: req.params.id } });
   if (!s) throw notFound();
-  const history = await prisma.sensorReading.findMany({ where: { sensorId: s.id }, orderBy: { timestamp: 'desc' }, take: 200 });
+  const history = await prisma.sensorReading.findMany({ where: { sensorId: s.id, isDemo: false }, orderBy: { timestamp: 'desc' }, take: 200 });
   ok(res, { ...safe(s), history: history.reverse() });
 });
 export const createSensor = h(async (req, res) => {

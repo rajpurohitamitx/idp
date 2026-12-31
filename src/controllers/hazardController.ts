@@ -5,7 +5,7 @@ import { audit } from '../utils/audit';
 export const listHazards = h(async (req, res) => {
   const { status, type, location, source } = req.query as Record<string, string | undefined>;
   const hazards = await prisma.hazard.findMany({
-    where: { status: status as any, type: type as any, location: location ? { contains: location, mode: 'insensitive' } : undefined, source: source as any },
+    where: { isDemo: false, status: status as any, type: type as any, location: location ? { contains: location, mode: 'insensitive' } : undefined, source: source as any },
     orderBy: { lastSeenAt: 'desc' }, take: 200,
   });
   ok(res, hazards);

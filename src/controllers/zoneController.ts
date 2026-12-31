@@ -3,7 +3,7 @@ import { h, ok, badRequest } from '../utils/http';
 import { audit } from '../utils/audit';
 import { zoneSchema, zoneUpdateSchema } from '../validators';
 
-export const listZones = h(async (_req, res) => ok(res, await prisma.restrictedZone.findMany({ orderBy: { createdAt: 'desc' } })));
+export const listZones = h(async (_req, res) => ok(res, await prisma.restrictedZone.findMany({ where: { isDemo: false }, orderBy: { createdAt: 'desc' } })));
 export const createZone = h(async (req, res) => {
   const input = zoneSchema.parse(req.body);
   const cam = await prisma.camera.findUnique({ where: { cameraId: input.cameraId } });

@@ -10,7 +10,7 @@ import { nextCommandsForDevice, acknowledgeCommand } from '../services/device/co
 
 const safe = (d: any) => ({ id: d.id, deviceId: d.deviceId, name: d.name, type: d.type, location: d.location, status: d.status, firmwareVersion: d.firmwareVersion, lastHeartbeat: d.lastHeartbeat, lastCommunication: d.lastCommunication, authorized: d.authorized, config: d.config, createdAt: d.createdAt, updatedAt: d.updatedAt });
 
-export const listDevices = h(async (_req, res) => ok(res, (await prisma.device.findMany({ orderBy: { createdAt: 'desc' } })).map(safe)));
+export const listDevices = h(async (_req, res) => ok(res, (await prisma.device.findMany({ where: { isDemo: false }, orderBy: { createdAt: 'desc' } })).map(safe)));
 export const getDevice = h(async (req, res) => {
   const d = await prisma.device.findUnique({ where: { deviceId: req.params.id } });
   if (!d) throw notFound(); ok(res, safe(d));

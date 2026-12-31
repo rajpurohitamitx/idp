@@ -5,7 +5,7 @@ import { workerSchema, workerUpdateSchema } from '../validators';
 
 const safe = (w: any) => ({ id: w.id, employeeId: w.employeeId, name: w.name, department: w.department, designation: w.designation, photoUrl: w.photoUrl, rfidUid: w.rfidUid, status: w.status });
 
-export const listWorkers = h(async (_req, res) => ok(res, (await prisma.worker.findMany({ orderBy: { createdAt: 'desc' } })).map(safe)));
+export const listWorkers = h(async (_req, res) => ok(res, (await prisma.worker.findMany({ where: { isDemo: false }, orderBy: { createdAt: 'desc' } })).map(safe)));
 export const getWorker = h(async (req, res) => { const w = await prisma.worker.findUnique({ where: { id: req.params.id } }); if (!w) throw notFound(); ok(res, safe(w)); });
 export const createWorker = h(async (req, res) => {
   const input = workerSchema.parse(req.body);
