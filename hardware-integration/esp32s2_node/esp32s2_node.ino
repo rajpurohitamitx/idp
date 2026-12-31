@@ -13,11 +13,15 @@ MFRC522 rfid(14, 15);  // CS, RST
 
 const char* SSID = "YOUR_WIFI";
 const char* PASS = "YOUR_PASSWORD";
-const char* BASE = "https://idp-lilac.vercel.app";
+const char* BASE = "https://YOUR-VERCEL-DOMAIN"; // Base URL only; no /api suffix
 const char* DEVICE_ID = "ESP32-001";
 const char* PAIR_CODE = "PASTE_CODE";  // from Hardware Centre, used once
 String TOKEN;
 Preferences prefs;
+WiFiClientSecure tlsClient;
+static const char ROOT_CA_CERT[] PROGMEM = R"CERT(
+PASTE_TRUSTED_ROOT_CA_PEM_HERE
+)CERT";
 String keys;
 const int ROWS[4] = {33, 34, 35, 36}, COLS[3] = {37, 38, 39};
 const char KEYMAP[4][4] = {"123", "456", "789", "*0#"};
@@ -39,10 +43,8 @@ String isoNow() {
 }
 
 int post(const char* path, const String& body) {
-  WiFiClientSecure tls;
-  tls.setInsecure();  // prototype only: does not verify the server certificate
   HTTPClient http;
-  if (!http.begin(tls, String(BASE) + path)) return -1;
+  if (!http.begin(tlsClient, String(BASE) + path)) return -1;
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Authorization", String("Bearer ") + TOKEN);
   lastBody = "";
@@ -77,9 +79,8 @@ void scanKeypad() {
 
 // Runs queued commands and reports the real outcome.
 void pollCommands() {
-  WiFiClientSecure tls; tls.setInsecure();
   HTTPClient http;
-  http.begin(tls, String(BASE) + "/api/v1/devices/" + DEVICE_ID + "/commands");
+  http.begin(tlsClient, String(BASE) + "/api/v1/devices/" + DEVICE_ID + "/commands");
   http.addHeader("Authorization", String("Bearer ") + TOKEN);
   JsonDocument doc;
   if (http.GET() == 200) deserializeJson(doc, http.getString());
@@ -101,8 +102,16 @@ void setup() {
   rfid.PCD_Init();
   WiFi.begin(SSID, PASS);
   while (WiFi.status() != WL_CONNECTED) { delay(500); Serial.print('.'); }
-  configTime(0, 0, "pool.ntp.org");
-  while (time(nullptr) < 1700000000) delay(200);
+  String ca(ROOT_CA_CERT);
+  if (ca.indexOf("BEGIN CERTIFICATE") < 0) {
+    Serial.println("HTTPS blocked: paste the trusted root CA PEM into ROOT_CA_CERT.");
+    while (true) delay(1000);
+  }
+  tlsClient.setCACert(ROOT_CA_CERT);
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
+  unsigned long ntpStart = millis();
+  while (time(nullptr) < 1700000000 && millis() - ntpStart < 25000) delay(200);
+  if (time(nullptr) < 1700000000) Serial.println("Warning: NTP time not synchronized; timestamped uploads may be rejected.");
   for (int r : ROWS) pinMode(r, INPUT);
   for (int c : COLS) pinMode(c, INPUT_PULLUP);
   for (int led : {5, 6, 7, 8}) pinMode(led, OUTPUT);

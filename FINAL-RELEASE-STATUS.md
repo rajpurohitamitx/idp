@@ -88,3 +88,14 @@ Do not use this platform to control emergency stops, evacuation, certified fire 
 - Topbar search now opens a keyboard-accessible page navigator (Ctrl/Cmd+K); notification button navigates to Alerts.
 - Camera capture, alert actions and incident resolution now provide visible success/error feedback instead of silently failing.
 - These are software/UI improvements only. No physical ESP32, sensor, camera or factory network has been connected or commissioned in this environment. The example ESP32 firmware still requires device-specific wiring, calibration and secure provisioning.
+
+## Demo simulation reliability repair (latest source update)
+
+- Each demo action now ensures its own idempotent demo fixture exists; individual buttons no longer depend on the operator having run Seed Demo Data first.
+- PPE simulation no longer depends on filesystem/object-storage image writes. It creates an explicitly synthetic PPE check and hazard/alert/incident records without claiming a real image or AI inference.
+- Fusion simulation creates demo-marked sensor telemetry and camera evidence in the same configured location/time window, then exercises the existing hazard correlation service.
+- RFID access simulation marks its access log as demo data. Heartbeat simulation marks the demo controller and emitted event as synthetic.
+- Run All now continues through all scenarios and reports success/failure per step rather than stopping silently at the first failure.
+- API errors now distinguish common database schema mismatch, database unavailable, record conflict and validation failures. Vercel server logs still need to be checked for any remaining unclassified runtime exception.
+
+Validation for this source update: ZIP integrity and TypeScript/TSX syntax transpilation passed. Full dependency-backed TypeScript typecheck, frontend/backend production build, live Vercel API tests, and real hardware commissioning have not been run in this environment.

@@ -11,7 +11,7 @@
 
 const char* WIFI_SSID = "YOUR_WIFI_SSID";
 const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
-const char* BACKEND_URL = "https://idp-lilac.vercel.app";
+const char* BACKEND_URL = "https://YOUR-VERCEL-DOMAIN"; // Base URL only; do not append /api
 const char* DEVICE_ID = "CAMERA-NODE-001";
 const char* CAMERA_ID = "CAMERA-04";
 const char* DEVICE_TOKEN = "igd_REPLACE_WITH_ISSUED_TOKEN";
@@ -22,6 +22,9 @@ unsigned long lastHeartbeat = 0;
 unsigned long lastCommandPoll = 0;
 
 WiFiClientSecure tls;
+static const char ROOT_CA_CERT[] PROGMEM = R"CERT(
+PASTE_TRUSTED_ROOT_CA_PEM_HERE
+)CERT";
 String isoNow() {
   time_t now = time(nullptr);
   char b[25];
@@ -105,7 +108,7 @@ bool captureAndUpload() {
 
 void sendHeartbeat() {
   HTTPClient http;
-  http.begin(tls, String(BACKEND_URL) + "/api/v1/devices/heartbeat");
+  http.begin(tls, String(BACKEND_URL) + "/api/devices/heartbeat");
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
   Serial.printf("heartbeat -> %d\n", http.POST(String("{\"deviceId\":\"") + DEVICE_ID + "\"}"));
@@ -149,7 +152,12 @@ void setup() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   while (WiFi.status() != WL_CONNECTED) { delay(500); Serial.print("."); }
   Serial.println("\nCamera node ready, WiFi connected.");
-  tls.setInsecure();  // prototype only
+  String ca(ROOT_CA_CERT);
+  if (ca.indexOf("BEGIN CERTIFICATE") < 0) {
+    Serial.println("HTTPS blocked: paste the trusted root CA PEM into ROOT_CA_CERT.");
+    while (true) delay(1000);
+  }
+  tls.setCACert(ROOT_CA_CERT);
   configTime(0, 0, "pool.ntp.org");
   while (time(nullptr) < 1700000000) delay(200);
 }

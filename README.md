@@ -134,3 +134,8 @@ The Settings page exposes individual demo scenarios and **Run All Simulations**.
 The Settings simulation controls call the authenticated `/api/demo/*` endpoints. Set `DEMO_MODE_ENABLED=true` in the Vercel project environment used by the API function (Production, and Preview if testing Preview), then redeploy. The UI keeps simulation buttons clickable so a disabled backend returns its actual error instead of silently disabling the controls. Use demo mode only in a controlled test environment; generated records are marked as demo data.
 
 The Hardware Centre loads devices from `/api/devices` and controller diagnostics from `/api/v1/hardware/:deviceId/diagnostics`. If a controller has no diagnostics yet, the page now safely displays an empty state rather than crashing. A page-level error boundary also displays an actionable error instead of a blank screen.
+
+
+## Hardware integration
+
+See [`hardware-integration/README.md`](hardware-integration/README.md) for the ESP32 setup, sensor registration, RTSP camera bridge, calibration cautions and commissioning checklist.

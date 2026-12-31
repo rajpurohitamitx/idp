@@ -19,7 +19,7 @@ export async function createHazard(input: CreateHazardInput) {
     data: {
       hazardId: newId('HZ'), type: input.type, severity: input.severity === 'CRITICAL' ? 'HIGH' : input.severity, location: input.location, source: input.source,
       cameraId: input.cameraId ?? undefined, sensorId: input.sensorId ?? undefined, imageId: input.imageId ?? undefined, workerId: input.workerId ?? undefined,
-      confidence: input.confidence ?? undefined, details: (input.details ?? {}) as any,
+      confidence: input.confidence ?? undefined, details: (input.details ?? {}) as any, isDemo: input.details?.isDemo === true,
     },
   });
   emit('hazard_detected', serializeHazard(hazard));
@@ -47,7 +47,7 @@ export async function createHazard(input: CreateHazardInput) {
     const fusedConfidence = fuseConfidence(input.confidence ?? 0.7, matchRow.confidence ?? 0.7);
     const fused = await prisma.hazard.create({
       data: {
-        hazardId: newId('HZ'), type: fusedType, severity: fusedSeverity, location: input.location, source: 'FUSED', confidence: fusedConfidence,
+        hazardId: newId('HZ'), type: fusedType, severity: fusedSeverity, location: input.location, source: 'FUSED', confidence: fusedConfidence, isDemo: input.details?.isDemo === true,
         cameraId: input.source === 'CAMERA' ? input.cameraId ?? undefined : matchRow.cameraId ?? undefined,
         sensorId: input.source === 'SENSOR' ? input.sensorId ?? undefined : matchRow.sensorId ?? undefined,
         imageId: input.imageId ?? undefined,
@@ -62,7 +62,7 @@ export async function createHazard(input: CreateHazardInput) {
   const alert = await prisma.alert.create({
     data: {
       kind: 'HAZARD', title: titleFor(alertHazard.type as HazardType, alertHazard.source as HazardSource), message: messageFor(alertHazard), severity: alertHazard.severity as Severity,
-      hazardId: alertHazard.id, location: alertHazard.location,
+      hazardId: alertHazard.id, location: alertHazard.location, isDemo: alertHazard.isDemo,
     },
   });
   emit('new_alert', serializeAlert(alert));
@@ -71,7 +71,7 @@ export async function createHazard(input: CreateHazardInput) {
   }
 
   const incident = await prisma.incident.create({
-    data: { incidentId: newId('INC'), hazardId: alertHazard.id, severity: alertHazard.severity as Severity, location: alertHazard.location, source: alertHazard.source as HazardSource, imageId: alertHazard.imageId ?? undefined, detectedAt: alertHazard.createdAt },
+    data: { incidentId: newId('INC'), hazardId: alertHazard.id, severity: alertHazard.severity as Severity, location: alertHazard.location, source: alertHazard.source as HazardSource, imageId: alertHazard.imageId ?? undefined, detectedAt: alertHazard.createdAt, isDemo: alertHazard.isDemo },
   });
   emit('incident_created', incident);
 

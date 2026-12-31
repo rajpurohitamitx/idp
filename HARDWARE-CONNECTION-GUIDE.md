@@ -1,30 +1,80 @@
-# Industrial Guardian — hardware connection guide
+# Industrial Guardian — hardware connection quick start
 
-## Recommended architecture
+This is the practical setup path for a first real prototype. Hardware reports measurements; the backend applies calibration, thresholds, persistence, anomaly checks and hazard correlation. Never use this prototype as a replacement for certified alarms, safety PLCs, emergency stops or statutory protection systems.
 
-Use **one ESP32 / industrial IoT gateway per machine, electrical panel, or physically grouped sensor cluster**. Connect compatible low-voltage sensors to that controller. Register each sensor as an individual channel in Industrial Guardian so it can have its own ID, unit, calibration and warning/critical thresholds.
+## A. Connect an ESP32 sensor controller
 
-Do not buy one ESP32 for every sensor by default. The correct count depends on cable lengths, electrical noise, sensor interfaces, sampling rates, enclosure/IP rating and the number of available GPIO/ADC/I2C/SPI/RS-485 channels. Use an industrial gateway or PLC interface where 24V industrial signals, 4–20mA, Modbus/RS-485, isolation or certified hardware are required. Never connect industrial voltages directly to ESP32 pins.
+1. In the Admin dashboard open **Hardware Centre → Register controller**.
+2. Select **ESP32 sensor controller**, enter a unique ID such as `ESP32-LINE1`, name and location, then register it.
+3. Copy the one-time `igd_...` device token immediately. The server stores only its hash; it cannot show the token again. Do not commit it to GitHub or send it to anyone.
+4. Under **Add a sensor**, select that controller and register each physical sensor. Example IDs: `GAS-LINE1` (type GAS, unit mV) and `TEMP-LINE1` (type TEMPERATURE, unit C).
+5. Open `hardware-integration/esp32/sensor_controller/sensor_controller.ino` in Arduino IDE. Install ArduinoJson 6.x and select the correct ESP32 board/COM port.
+6. Enter Wi-Fi SSID/password, the backend base URL (without `/api`), device ID and device token. Paste a trusted root CA PEM into `ROOT_CA_CERT` for HTTPS. For local lab testing only, a reachable `http://<LAN-IP>:4000` backend can be used.
+7. Make sure the sensor IDs in the sketch exactly match those registered in the dashboard. Set enable flags and pin numbers for the actual modules. Upload and open Serial Monitor at 115200 baud.
+8. Confirm the device changes to **ONLINE**, its heartbeat timestamp updates, and readings appear under Sensors & telemetry / Hardware Centre.
 
-Network cameras connect directly over Ethernet/Wi-Fi to the camera/network infrastructure and are registered separately in the Cameras page. They do not connect through an ESP32 sensor controller.
+### Sensor wiring and calibration cautions
 
-## Provisioning flow
+- The sketch is an example for an ESP32 Dev Module, one analog gas/smoke module output and an LM35 temperature sensor. Pin assignments and voltage ranges must be checked against the exact board and sensor datasheets.
+- ESP32 GPIO/ADC inputs are not 5V tolerant. Use a correctly designed voltage divider or signal-conditioning module for any sensor output that can exceed the ESP32 ADC input range. Do not connect mains or industrial 24V signals directly.
+- Gas modules need warm-up, correct gas-specific calibration and environmental compensation. The example reports analog millivolts, not certified ppm. Do not label millivolts as ppm or use prototype thresholds as personnel-protection limits.
+- The LM35 example assumes 10mV/°C and a correctly wired sensor. Replace the example if using a different temperature sensor.
+- Do not connect an ACS712/current module to mains wiring as a casual prototype. Use a properly rated, isolated current transducer or industrial meter/gateway. AC current requires correct RMS measurement.
+- Set `GAS_OFFSET_MV`, `GAS_SCALE`, `TEMP_OFFSET_C` and `TEMP_SCALE` only after calibration against a suitable reference. The backend uses `(raw - offset) * scale`.
 
-1. In **Devices**, create a controller with a unique device ID (example `ESP32-LINE1-01`), type `ESP32` or `SENSOR_CONTROLLER`, and a location.
-2. For first-time setup, copy the one-time `deviceToken` displayed by the Add Controller form into the example firmware together with Wi-Fi settings, backend base URL and device ID, then flash the board. Store the token securely; it is shown only once.
-3. To rotate credentials or re-pair later, generate a pairing code in **Hardware Centre**. This invalidates the existing token. Claim the code by POSTing JSON `{ "deviceId": "ESP32-LINE1-01", "code": "<pairing-code>" }` to `/api/v1/hardware/claim`. The response contains the replacement device token. Put the replacement token in the firmware and reflash/reprovision the board. The example currently expects a token in firmware; it does not automatically claim the pairing code. Do not commit tokens to source control or share them in screenshots.
-4. Register each physical sensor under the controller in **Devices**. Assign unique sensor IDs (for example `GAS-L1-01`, `TEMP-L1-01`), correct type/unit and thresholds based on the sensor datasheet and site risk assessment.
-5. Calibrate each sensor against a traceable/known reference. Verify live readings, heartbeat, signal strength and offline alerts in Hardware Centre / Sensors.
-6. Test disconnection, reconnection, bad readings, sensor faults and alert routing before operational use.
+## B. Connect an RTSP / network IP camera
 
-## Roles
+An RTSP URL saved in the dashboard is inventory/configuration only; the web backend does not automatically pull the stream. To send frames into the AI image pipeline:
 
-- **ADMIN**: facility configuration, account management, device provisioning/pairing and system administration.
-- **SUPERVISOR**: operational oversight, alert and incident response, monitoring.
-- **OPERATOR**: day-to-day monitoring and operational recording.
+1. Register a **Camera / ESP32-CAM gateway** device under Hardware Centre and securely copy its one-time device token.
+2. Register the camera and select that gateway in the camera controller dropdown. Enter the camera ID and RTSP URL.
+3. On a PC or edge gateway on the same LAN as the camera, install Python 3, then `pip install opencv-python requests`.
+4. Set environment variables `IG_DEVICE_TOKEN` and `IG_RTSP_URL` locally (do not put credentials in source code), then run:
 
-The API remains the permission boundary. UI hiding is not security. Create named accounts for each person; do not share the administrator login. The Users & Roles page is visible to administrators only.
+   `python hardware-integration/camera/rtsp_camera_bridge.py --backend https://YOUR-DOMAIN --device-id CAMERA-GW-01 --camera-id CAM-LINE1`
 
-## Safety boundary
+The bridge reads frames locally, uploads snapshots over HTTPS, and sends camera heartbeats. Use a dedicated restricted camera account; avoid exposing RTSP credentials in logs or public repos. This is periodic frame analysis, not guaranteed continuous video recording.
 
-Industrial Guardian is decision-support. It must not replace certified fire/gas detection, emergency stops, machine interlocks, statutory alarms or safety PLCs. Do not use an ESP32 prototype as a safety-rated controller. Commission hardware with qualified personnel and follow manufacturer wiring, isolation, grounding and enclosure requirements.
+## B2. ESP32-S2 / RFID prototype
+
+An optional ESP32-S2 example is available at `hardware-integration/esp32s2_node/esp32s2_node.ino`. It demonstrates analog millivolt readings, RFID events and device commands. It requires the MFRC522 library and ArduinoJson 7.x, and its GPIO map is board-specific. Replace its placeholder Wi-Fi, backend, device ID, pairing code and trusted root CA certificate. Register all four sensor IDs exactly as shown in the sketch before using its sensor batch. Treat all analog channels as raw millivolts until each attached sensor has a validated conversion and calibration. Do not use the example keypad as secure access control.
+
+## C. What the dashboard status means
+
+- **Controller ONLINE**: the device token authenticated and a heartbeat was received within the configured timeout.
+- **Sensor ONLINE / last reading**: the backend accepted a reading for that registered sensor. If it stays blank, check sensor ID spelling, controller association, unit, Serial Monitor HTTP errors and API URL.
+- **Camera ONLINE**: the bridge/device successfully sent a camera heartbeat. A stored RTSP URL alone does not make it online.
+- **No readings**: verify that each sensor ID in firmware exactly matches the sensor record and that the controller token belongs to the selected controller.
+
+## D. Communication contract
+
+- Heartbeat: `POST /api/devices/heartbeat`
+- Sensor batch: `POST /api/v1/sensors/readings`
+- Device command poll: `GET /api/devices/:deviceId/commands`
+- Command acknowledgement: `POST /api/devices/commands/ack`
+- Camera frame: `POST /api/images/analyze`
+- Camera heartbeat: `POST /api/cameras/:cameraId/heartbeat`
+
+All device requests use `Authorization: Bearer <device token>`. Batch events carry unique `eventId` values for duplicate protection. ESP32 RAM buffering is limited and is not persistent through power loss; use an industrial gateway with durable store-and-forward for production.
+
+## E. Quick connection test from a laptop
+
+Before flashing the ESP32, you can verify the registered device token and backend route from a computer with Python `requests` installed:
+
+`python hardware-integration/tools/check_device_connection.py --backend https://YOUR-DOMAIN --device-id ESP32-LINE1`
+
+To also submit a test reading for an already registered sensor (choose a safe test value in that sensor's configured unit):
+
+`python hardware-integration/tools/check_device_connection.py --backend https://YOUR-DOMAIN --device-id ESP32-LINE1 --sensor-id GAS-LINE1 --value 120 --unit mV`
+
+Set `IG_DEVICE_TOKEN` in your local terminal environment or pass `--token`. Do not paste the token into a shared terminal screenshot or public repository.
+
+## E. Commissioning checklist
+
+- Verify sensor datasheets, pinout, power, isolation and enclosure rating.
+- Verify units and calibrate every sensor against a suitable reference.
+- Confirm actual readings and timestamps in the dashboard.
+- Test Wi-Fi loss/recovery, device offline alerts, backend outage and token rotation.
+- Set warning/critical thresholds through a documented site risk assessment.
+- Validate false-positive and false-negative rates at the site before operational use.
+- Keep certified fire/gas alarms, emergency stops and safety PLCs independent.

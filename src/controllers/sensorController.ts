@@ -16,14 +16,26 @@ export const getSensor = h(async (req, res) => {
 export const createSensor = h(async (req, res) => {
   const input = sensorSchema.parse(req.body);
   let deviceDbId: string | undefined;
-  if (input.deviceId) { const d = await prisma.device.findUnique({ where: { deviceId: input.deviceId } }); deviceDbId = d?.id; }
-  const sensor = await prisma.sensor.create({ data: { ...input, deviceId: deviceDbId } as any });
+  if (input.deviceId) {
+    const d = await prisma.device.findUnique({ where: { deviceId: input.deviceId } });
+    if (!d) throw notFound(`Unknown controller ${input.deviceId}`);
+    deviceDbId = d.id;
+  }
+  const { deviceId: _externalDeviceId, ...sensorData } = input;
+  const sensor = await prisma.sensor.create({ data: { ...sensorData, deviceId: deviceDbId } as any });
   await audit(req.user!.email, 'sensor_create', { userId: req.user!.id, entity: 'Sensor', entityId: sensor.id });
   ok(res, safe(sensor), 'Sensor created', 201);
 });
 export const updateSensor = h(async (req, res) => {
   const input = sensorUpdateSchema.parse(req.body);
-  const sensor = await prisma.sensor.update({ where: { sensorId: req.params.id }, data: input as any });
+  const { deviceId, ...sensorData } = input;
+  let deviceDbId: string | null | undefined;
+  if (deviceId !== undefined && deviceId !== null) {
+    const d = await prisma.device.findUnique({ where: { deviceId } });
+    if (!d) throw notFound(`Unknown controller ${deviceId}`);
+    deviceDbId = d.id;
+  } else if (deviceId === null) deviceDbId = null;
+  const sensor = await prisma.sensor.update({ where: { sensorId: req.params.id }, data: { ...sensorData, ...(deviceId !== undefined ? { deviceId: deviceDbId } : {}) } as any });
   await audit(req.user!.email, 'sensor_config_change', { userId: req.user!.id, entity: 'Sensor', entityId: sensor.id, meta: input });
   ok(res, safe(sensor), 'Sensor updated');
 });
