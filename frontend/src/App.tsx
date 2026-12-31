@@ -18,6 +18,7 @@ import { DevicesPage } from './pages/DevicesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UsersPage } from './pages/UsersPage';
+import { PageErrorBoundary } from './components/PageErrorBoundary';
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   const { user, loading } = useAuth();
@@ -44,10 +45,10 @@ export default function App() {
               <Route path="/alerts" element={<AlertsPage />} />
               <Route path="/incidents" element={<IncidentsPage />} />
               <Route path="/restricted-zones" element={<RestrictedZonesPage />} />
-              <Route path="/hardware" element={<HardwarePage />} />
+              <Route path="/hardware" element={<PageErrorBoundary><HardwarePage /></PageErrorBoundary>} />
               <Route path="/devices" element={<DevicesPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings" element={<PageErrorBoundary><SettingsPage /></PageErrorBoundary>} />
               <Route path="/users" element={<UsersPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

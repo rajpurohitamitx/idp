@@ -4,18 +4,27 @@ import { Cable, Wifi, Camera, Cpu, ShieldCheck, ArrowRight } from 'lucide-react'
 import { api, unwrap } from '../services/api';
 import { useLive } from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
+import { AddHardware } from '../components/AddHardware';
 
 export function HardwarePage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [devices, setDevices] = useState<any[]>([]);
   const [id, setId] = useState('');
   const [diag, setDiag] = useState<any>(null);
   const [note, setNote] = useState('');
   const [showGuide, setShowGuide] = useState(true);
-  const load = () => unwrap<any[]>(api.get('/devices')).then((d) => { setDevices(d); setId((v) => v || d[0]?.deviceId || ''); }).catch(() => setNote('Could not load devices'));
-  const loadDiag = () => id && unwrap<any>(api.get(`/v1/hardware/${id}/diagnostics`)).then(setDiag).catch(() => setNote('Diagnostics need an admin login'));
-  useEffect(() => { load(); }, []);
-  useEffect(() => { setDiag(null); loadDiag(); }, [id]);
-  useLive(() => { load(); loadDiag(); });
+  const [loading, setLoading] = useState(true);
+  const load = () => unwrap<any[]>(api.get('/devices')).then((d) => { const rows = Array.isArray(d) ? d : []; setDevices(rows); setId((v) => v || rows[0]?.deviceId || ''); }).catch((e) => setNote(e?.response?.data?.error?.message ?? 'Could not load devices. Check the API connection and Admin session.')).finally(() => setLoading(false));
+  const loadDiag = () => {
+    if (!id || !isAdmin) { setDiag(null); return Promise.resolve(); }
+    return unwrap<any>(api.get(`/v1/hardware/${encodeURIComponent(id)}/diagnostics`)).then((value) => {
+      setDiag(value && typeof value === 'object' ? value : null);
+    }).catch((e) => { setDiag(null); setNote(e?.response?.data?.error?.message ?? 'Could not load controller diagnostics. Check that the API deployment is up to date.'); });
+  };
+  useEffect(() => { void load(); }, []);
+  useEffect(() => { setDiag(null); if (id) void loadDiag(); }, [id, isAdmin]);
+  useLive(() => { void load(); if (id && isAdmin) void loadDiag(); });
 
   const run = async (fn: () => Promise<unknown>) => {
     try { await fn(); await load(); await loadDiag(); } catch (e: any) { setNote(e?.response?.data?.error?.message ?? 'Request failed'); }
@@ -45,22 +54,25 @@ export function HardwarePage() {
   const d = diag?.device;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl font-semibold">Hardware Centre</h1><p className="text-xs text-slate-500 mt-1">Pair controllers, verify live telemetry and diagnose connected equipment.</p></div><button className="btn btn-primary" onClick={() => setShowGuide(v => !v)}><Cable size={14}/> {showGuide ? 'Hide connection guide' : 'Connect hardware'}</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-xl font-semibold">Hardware Centre</h1><p className="text-xs text-slate-500 mt-1">Pair controllers, verify live telemetry and diagnose connected equipment.</p></div><button className="btn btn-primary" onClick={() => document.getElementById('hardware-registration')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Cable size={14}/> Register / connect hardware</button><button className="btn btn-ghost" onClick={() => setShowGuide(v => !v)}>{showGuide ? 'Hide guide' : 'Show guide'}</button></div>
       {showGuide && <section className="card p-4 space-y-4"><div className="flex items-center gap-2"><Wifi size={17} className="text-safety"/><h2 className="font-semibold">How to connect your factory hardware</h2></div><div className="grid md:grid-cols-3 gap-3 text-sm"><div className="rounded-lg bg-panel2 p-3"><div className="text-safety font-semibold mb-1">01 · Register controller</div><p className="text-xs text-slate-400 mb-3">Use one ESP32 / industrial gateway per machine, panel or sensor cluster. Add it in Devices and copy its one-time device token.</p><Link className="btn btn-ghost" to="/devices">Add controller <ArrowRight size={13}/></Link></div><div className="rounded-lg bg-panel2 p-3"><div className="text-safety font-semibold mb-1">02 · Wire and configure sensors</div><p className="text-xs text-slate-400">Connect compatible sensors to the controller, then register each sensor ID, unit and calibrated warning/critical thresholds under Devices.</p></div><div className="rounded-lg bg-panel2 p-3"><div className="text-safety font-semibold mb-1">03 · Pair and verify</div><p className="text-xs text-slate-400">For initial setup, use the one-time token shown when you add the controller. If you need to rotate/re-pair later, generate a pairing code, claim it through the pairing endpoint, then flash the newly returned token.</p></div></div><div className="border-t border-line pt-3 grid md:grid-cols-2 gap-3 text-xs text-slate-400"><p><Cpu size={14} className="inline mr-1 text-safety"/> ESP32 is the recommended low-cost prototype controller. For production, use an industrial-rated gateway/PLC interface with electrical isolation and suitable enclosures.</p><p><Camera size={14} className="inline mr-1 text-safety"/> IP cameras connect over the network as camera devices; they do not connect through the ESP32. Never wire safety-critical shutdowns through this software.</p></div><p className="text-[11px] text-amber-300/80"><ShieldCheck size={13} className="inline mr-1"/> Pairing only authenticates the device. Commissioning, sensor calibration, electrical protection and independent certified alarms remain mandatory.</p></section>}
-      {!devices.length && <div className="card p-5 text-sm"><p className="font-medium mb-1">No controller is registered yet.</p><p className="text-xs text-slate-500 mb-3">Start by adding an ESP32 or gateway. Sensors are then registered individually under that controller.</p><Link className="btn btn-primary" to="/devices">Add first controller <ArrowRight size={14}/></Link></div>}
+      <section id="hardware-registration" className="space-y-3 scroll-mt-6"><div><h2 className="text-base font-semibold">Register hardware</h2><p className="text-xs text-slate-500 mt-1">Create the controller first, then add its sensors and cameras. The controller token is shown once after registration.</p></div><AddHardware devices={devices} onDone={load} /></section>
+      {loading && <div className="card p-4 text-sm text-slate-400" role="status">Loading registered hardware…</div>}
+      {!loading && !devices.length && <div className="card p-5 text-sm"><p className="font-medium mb-1">No controller is registered yet.</p><p className="text-xs text-slate-500 mb-3">Start by adding an ESP32 or gateway. Sensors are then registered individually under that controller.</p><Link className="btn btn-primary" to="/devices">Add first controller <ArrowRight size={14}/></Link></div>}
       <div className="flex gap-2 flex-wrap">
-        <select aria-label="Device" className="field !w-auto" value={id} onChange={(e) => setId(e.target.value)}>{devices.map((x) => <option key={x.deviceId}>{x.deviceId}</option>)}</select>
+        <select aria-label="Device" className="field !w-auto" value={id} onChange={(e) => setId(e.target.value)}><option value="">Select controller</option>{devices.map((x) => <option key={x.deviceId} value={x.deviceId}>{x.deviceId}</option>)}</select>
         {isAdmin ? <><button className="btn btn-primary" onClick={pair} disabled={!id}>Get pairing code</button><button className="btn btn-ghost" onClick={download}>Download readings</button>{['TEST_LED', 'TEST_BUZZER', 'DIAGNOSTICS', 'RESTART'].map((c) => <button key={c} className="btn btn-ghost" disabled={!id} onClick={() => run(() => api.post(`/v1/hardware/${id}/commands`, { command: c }))}>{c.replace('_', ' ')}</button>)}</> : <span className="text-xs text-slate-500 self-center">Pairing, diagnostics and controller commands require an Admin account.</span>}
       </div>
       {note && <div role="status" className="card p-3 text-sm">{note}</div>}
       {d && <div className="card p-4 text-sm grid sm:grid-cols-3 gap-2">
+        <div className="sm:col-span-3 text-xs text-slate-500">Controller diagnostics</div>
         <div>Status: {d.status}</div><div>Signal: {d.signalStrength ?? '—'} dBm</div><div>Uptime: {d.uptimeSeconds ?? '—'} s</div>
         <div>Firmware: {d.firmwareVersion ?? '—'}</div><div className="sm:col-span-2">Last heartbeat: {d.lastHeartbeat ? new Date(d.lastHeartbeat).toLocaleString() : 'never'}</div>
       </div>}
-      {diag?.sensors.map((s: any) => <div key={s.id} className="card p-3 text-sm flex justify-between items-center">
+      {(Array.isArray(diag?.sensors) ? diag.sensors : []).map((s: any) => <div key={s.id} className="card p-3 text-sm flex justify-between items-center">
         <span>{s.sensorId}: {s.lastValue ?? 'no data'} {s.unit} ({s.status})</span>{isAdmin && <button className="btn btn-ghost" onClick={() => calibrate(s)}>Calibrate</button>}
       </div>)}
-      {diag?.commands.map((c: any) => <div key={c.id} className="text-xs text-slate-500">{new Date(c.issuedAt).toLocaleTimeString()} {c.command}: {c.status}</div>)}
+      {(Array.isArray(diag?.commands) ? diag.commands : []).map((c: any) => <div key={c.id} className="text-xs text-slate-500">{new Date(c.issuedAt).toLocaleTimeString()} {c.command}: {c.status}</div>)}
       <h2 className="font-medium">Facility map (click to place the selected device)</h2>
       <div onClick={place} className="card relative h-80 cursor-crosshair overflow-hidden">
         {devices.map((x) => <Pin key={x.deviceId} device={x} selected={x.deviceId === id} diag={diag} />)}
@@ -71,6 +83,6 @@ export function HardwarePage() {
 
 function Pin({ device, selected, diag }: { device: any; selected: boolean; diag: any }) {
   const map = (selected ? diag?.device?.config : device.config)?.map;
-  if (!map) return null;
+  if (!map || !Number.isFinite(Number(map.x)) || !Number.isFinite(Number(map.y))) return null;
   return <span className={`absolute -translate-x-1/2 -translate-y-1/2 badge ${device.status === 'ONLINE' ? 'badge-ok' : 'badge-high'} ${selected ? 'ring-1 ring-safety' : ''}`} style={{ left: `${map.x * 100}%`, top: `${map.y * 100}%` }}>{device.deviceId}</span>;
 }
