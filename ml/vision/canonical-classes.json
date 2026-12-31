@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "note": "Canonical names only. Source labels must be mapped and manually reviewed; do not merge by numeric class ID.",
+  "classes": [
+    {"id": 0, "name": "person", "kind": "context"},
+    {"id": 1, "name": "helmet", "kind": "ppe_item"},
+    {"id": 2, "name": "safety_vest", "kind": "ppe_item"},
+    {"id": 3, "name": "gloves", "kind": "ppe_item"},
+    {"id": 4, "name": "goggles", "kind": "ppe_item"},
+    {"id": 5, "name": "safety_shoes", "kind": "ppe_item"},
+    {"id": 6, "name": "face_mask", "kind": "ppe_item"},
+    {"id": 7, "name": "fire", "kind": "hazard"},
+    {"id": 8, "name": "smoke", "kind": "hazard"},
+    {"id": 9, "name": "fallen_person", "kind": "worker_state"},
+    {"id": 10, "name": "forklift", "kind": "equipment"}
+  ],
+  "absence_policy": "Never infer a missing PPE item solely because its object was not detected. Associate worker/person detections with required PPE using validated spatial/temporal logic and site policy; emit uncertain cases for human review."
+}

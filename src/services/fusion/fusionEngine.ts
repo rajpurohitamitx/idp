@@ -28,7 +28,9 @@ export function findCorrelations(
 }
 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-export const fuseConfidence = (a: number, b: number) => 1 - (1 - clamp01(a)) * (1 - clamp01(b));
+// Use the weaker source score as a conservative corroboration indicator;
+// do not combine scores as if source errors were statistically independent.
+export const fuseConfidence = (a: number, b: number) => Math.min(clamp01(a), clamp01(b));
 
 export function fusedHazardType(camera: HazardType, sensor: HazardType): HazardType {
   if (camera === 'FIRE' || sensor === 'FIRE') return 'FIRE';

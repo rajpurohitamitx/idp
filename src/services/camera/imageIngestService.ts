@@ -5,14 +5,14 @@ import { imageStorage } from '../../utils/storage';
 import { getConfig } from '../../config/settings';
 import { analyzeImage } from '../ai/aiClient';
 import { ConsecutiveTracker } from './consecutiveTracker';
-import { summarizePpe, isPpeCompliant } from './ppeSummary';
+import { summarizePpe, assessPpe } from './ppeSummary';
 import { severityForCamera } from '../hazard/severityEngine';
 import { createHazard } from '../hazard/hazardService';
 import { notFound } from '../../utils/http';
 import type { HazardType } from '../../types';
 
 export const tracker = new ConsecutiveTracker();
-const HAZARD_TYPES = new Set<HazardType>(['NO_HELMET', 'NO_SAFETY_VEST', 'NO_GLOVES', 'NO_SAFETY_SHOES', 'SMOKE', 'FIRE', 'RESTRICTED_ZONE']);
+const HAZARD_TYPES = new Set<HazardType>(['NO_HELMET', 'NO_SAFETY_VEST', 'NO_GLOVES', 'NO_SAFETY_SHOES', 'NO_GOGGLES', 'NO_MASK', 'NO_HARNESS', 'SMOKE', 'FIRE', 'RESTRICTED_ZONE']);
 const lastHazardAt = new Map<string, number>();
 
 export interface IngestImageInput { buf: Buffer; mimeType: string; cameraId: string; deviceId?: string; capturedAt: Date; location?: string; purpose?: 'ENTRY' | 'MONITORING'; workerId?: string; accessLogId?: string }
@@ -43,7 +43,7 @@ export async function ingestImage(input: IngestImageInput) {
 
   const detections = ai.detections.filter((d) => d.confidence >= cfg.camera.minimumConfidence);
   const ppe = summarizePpe(detections, cfg.camera.minimumConfidence);
-  const overallResult = ppe.personDetected ? (isPpeCompliant(ppe) ? 'COMPLIANT' : 'VIOLATION') : 'NO_PERSON';
+  const overallResult = ai.trainedModelLoaded ? assessPpe(ppe) : 'UNKNOWN';
   const confidence = detections.length ? Math.max(...detections.map((d) => d.confidence)) : 0;
 
   const analysis = await prisma.imageAnalysis.create({
@@ -60,8 +60,8 @@ export async function ingestImage(input: IngestImageInput) {
   let ppeCheck = null;
   if (input.purpose === 'ENTRY') {
     ppeCheck = await prisma.pPECheck.create({ data: { imageId: image.id, workerId: input.workerId, accessLogId: input.accessLogId, cameraId: camera.cameraId, purpose: 'ENTRY', result: overallResult === 'COMPLIANT' ? 'COMPLIANT' : overallResult === 'VIOLATION' ? 'VIOLATION' : 'UNKNOWN', items: ppe as any } });
-  } else if (ppe.personDetected) {
-    ppeCheck = await prisma.pPECheck.create({ data: { imageId: image.id, cameraId: camera.cameraId, purpose: 'MONITORING', result: isPpeCompliant(ppe) ? 'COMPLIANT' : 'VIOLATION', items: ppe as any } });
+  } else if (ppe.personDetected || !ai.trainedModelLoaded) {
+    ppeCheck = await prisma.pPECheck.create({ data: { imageId: image.id, cameraId: camera.cameraId, purpose: 'MONITORING', result: overallResult === 'COMPLIANT' ? 'COMPLIANT' : overallResult === 'VIOLATION' ? 'VIOLATION' : 'UNKNOWN', items: ppe as any } });
   }
 
   emit('image_analysis_complete', {
@@ -70,13 +70,13 @@ export async function ingestImage(input: IngestImageInput) {
   });
 
   const createdHazards: unknown[] = [];
-  if (input.purpose === 'ENTRY') {
+  if (input.purpose === 'ENTRY' && ai.trainedModelLoaded) {
     for (const viol of ppe.violations) {
       const type = viol as HazardType;
       const h = await createHazard({ type, severity: severityForCamera(type, confidence, cfg.severity), location, source: 'CAMERA', cameraId: camera.id, imageId: image.id, workerId: input.workerId, confidence });
       createdHazards.push(h);
     }
-  } else {
+  } else if (ai.trainedModelLoaded) {
     const flagged = detections.filter((d) => HAZARD_TYPES.has(d.type as HazardType));
     for (const d of flagged) {
       const key = `${camera.cameraId}:${d.type}`;

@@ -30,7 +30,7 @@ export async function recordHeartbeat(deviceId: string, data: { firmwareVersion?
     where: { id: device.id },
     data: { status: 'ONLINE', lastHeartbeat: new Date(), lastCommunication: new Date(), firmwareVersion: data.firmwareVersion ?? device.firmwareVersion, uptimeSeconds: data.uptimeSeconds, signalStrength: data.signalStrength },
   });
-  await prisma.camera.updateMany({ where: { deviceId: device.id, status: 'OFFLINE' }, data: { status: 'ONLINE', lastHeartbeat: new Date() } });
+  await prisma.camera.updateMany({ where: { deviceId: device.id }, data: { status: 'ONLINE', lastHeartbeat: new Date() } });
   await prisma.sensor.updateMany({ where: { deviceId: device.id, status: 'OFFLINE' }, data: { status: 'ONLINE' } });
   emit('device_status', { deviceId, status: 'ONLINE' });
   if (wasOffline) emit('new_alert', { kind: 'DEVICE_ONLINE', deviceId, message: `${deviceId} back online` });
@@ -42,7 +42,8 @@ export async function sweepOfflineDevices() {
   const cutoff = new Date(Date.now() - cfg.heartbeat.timeoutSeconds * 1000);
   const stale = await prisma.device.findMany({ where: { status: 'ONLINE', OR: [{ lastHeartbeat: { lt: cutoff } }, { lastHeartbeat: null, createdAt: { lt: cutoff } }] } });
   for (const d of stale) {
-    await prisma.device.update({ where: { id: d.id }, data: { status: 'OFFLINE' } });
+    const claimed = await prisma.device.updateMany({ where: { id: d.id, status: 'ONLINE' }, data: { status: 'OFFLINE' } });
+    if (!claimed.count) continue;
     await prisma.camera.updateMany({ where: { deviceId: d.id }, data: { status: 'OFFLINE' } });
     await prisma.sensor.updateMany({ where: { deviceId: d.id }, data: { status: 'OFFLINE' } });
     emit('device_status', { deviceId: d.deviceId, status: 'OFFLINE' });

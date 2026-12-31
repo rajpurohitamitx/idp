@@ -2,7 +2,7 @@ export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type HazardSource = 'CAMERA' | 'SENSOR' | 'FUSED' | 'MANUAL';
 export type SensorType = 'GAS' | 'SMOKE' | 'TEMPERATURE' | 'HUMIDITY' | 'ELECTRICAL' | 'THERMAL' | 'OTHER';
 export type HazardType =
-  | 'NO_HELMET' | 'NO_SAFETY_VEST' | 'NO_GLOVES' | 'NO_SAFETY_SHOES'
+  | 'NO_HELMET' | 'NO_SAFETY_VEST' | 'NO_GLOVES' | 'NO_SAFETY_SHOES' | 'NO_GOGGLES' | 'NO_MASK' | 'NO_HARNESS'
   | 'GAS_LEAK' | 'SMOKE' | 'FIRE' | 'HIGH_TEMPERATURE' | 'THERMAL_ANOMALY' | 'ELECTRICAL_ANOMALY'
   | 'RESTRICTED_ZONE' | 'UNKNOWN_HAZARD' | 'OTHER';
 export type ReadingLevel = 'NORMAL' | 'WARNING' | 'CRITICAL' | 'ANOMALY';

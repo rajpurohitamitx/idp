@@ -1,0 +1,5 @@
+# Separate environment from the vision stack if dependency conflicts occur.
+pandas>=2.2,<3
+numpy>=1.26,<2.2
+scikit-learn>=1.5,<2
+joblib>=1.4,<2

@@ -13,6 +13,7 @@ import { AccessPage } from './pages/AccessPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { IncidentsPage } from './pages/IncidentsPage';
 import { RestrictedZonesPage } from './pages/RestrictedZonesPage';
+import { HardwarePage } from './pages/HardwarePage';
 import { DevicesPage } from './pages/DevicesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -42,6 +43,7 @@ export default function App() {
               <Route path="/alerts" element={<AlertsPage />} />
               <Route path="/incidents" element={<IncidentsPage />} />
               <Route path="/restricted-zones" element={<RestrictedZonesPage />} />
+              <Route path="/hardware" element={<HardwarePage />} />
               <Route path="/devices" element={<DevicesPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
               <Route path="/settings" element={<SettingsPage />} />

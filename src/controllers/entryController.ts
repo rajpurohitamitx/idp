@@ -2,7 +2,7 @@ import { prisma } from '../config/db';
 import { h, ok, notFound, badRequest } from '../utils/http';
 import { sniffImage } from '../middleware/upload';
 import { ingestImage } from '../services/camera/imageIngestService';
-import { isPpeCompliant } from '../services/camera/ppeSummary';
+import { assessPpe } from '../services/camera/ppeSummary';
 import { emit } from '../sockets';
 import { z } from 'zod';
 
@@ -22,12 +22,13 @@ export const entryCheck = h(async (req, res) => {
     purpose: 'ENTRY', workerId: log.workerId ?? undefined, accessLogId: log.id,
   });
 
-  const compliant = isPpeCompliant(result.ppe);
-  const updated = await prisma.accessLog.update({
-    where: { id: log.id },
-    data: { decision: compliant ? 'APPROVED' : 'DENIED', reason: compliant ? undefined : `PPE violation: ${result.ppe.violations.join(', ')}` },
-  });
+  const assessment = assessPpe(result.ppe);
+  // Until the model and site workflow have passed independent acceptance tests,
+  // computer vision is advisory only. Never auto-approve or auto-deny site access.
+  const decision = 'PENDING_PPE' as const;
+  const reason = `Automated assessment: ${assessment}. Human operator review required.`;
+  const updated = await prisma.accessLog.update({ where: { id: log.id }, data: { decision, reason } });
   emit('access_event', { eventId: updated.eventId, worker: log.worker ? { employeeId: log.worker.employeeId, name: log.worker.name } : null, decision: updated.decision });
 
-  ok(res, { eventId: updated.eventId, decision: updated.decision, ppe: result.ppe, hazardsCreated: result.hazards.length, imageId: result.image.imageId }, compliant ? 'Entry approved' : 'Entry denied — PPE violation', 201);
+  ok(res, { eventId: updated.eventId, decision: updated.decision, suggestedAssessment: assessment, ppe: result.ppe, hazardsCreated: result.hazards.length, imageId: result.image.imageId, manualReviewRequired: true }, 'Computer-vision result recorded; operator review required', 202);
 });

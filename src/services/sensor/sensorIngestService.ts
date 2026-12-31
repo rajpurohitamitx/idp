@@ -5,7 +5,7 @@ import { evaluateThreshold, isPersistent, hazardTypeForSensor, summarizeThermalG
 import { detectAnomaly, type Sample } from './anomalyEngine';
 import { severityForSensor } from '../hazard/severityEngine';
 import { createHazard } from '../hazard/hazardService';
-import { badRequest, notFound } from '../../utils/http';
+import { badRequest, notFound, forbidden } from '../../utils/http';
 import type { ReadingLevel } from '../../types';
 
 const lastHazardAt = new Map<string, number>();
@@ -23,6 +23,8 @@ export async function ingestReading(deviceId: string | null, r: IncomingReading)
     value = sum.max;
   }
   if (value == null) throw badRequest('reading requires value or grid');
+  const rawValue = value;
+  value = (rawValue - (sensor.calOffset ?? 0)) * (sensor.calScale ?? 1);
 
   const eventId = r.eventId ?? `${r.sensorId}-${r.timestamp.getTime()}`;
   const existing = await prisma.sensorReading.findUnique({ where: { eventId } });
@@ -45,7 +47,7 @@ export async function ingestReading(deviceId: string | null, r: IncomingReading)
   }
 
   const reading = await prisma.sensorReading.create({
-    data: { eventId, sensorId: sensor.id, value, unit: r.unit ?? sensor.unit, grid: r.grid as any, timestamp: r.timestamp, level },
+    data: { eventId, sensorId: sensor.id, value, rawValue, unit: (sensor.calScale ?? 1) !== 1 || sensor.calOffset ? sensor.unit : r.unit ?? sensor.unit, grid: r.grid as any, timestamp: r.timestamp, level },
   });
   await prisma.sensor.update({ where: { id: sensor.id }, data: { status: 'ONLINE', lastReadingAt: r.timestamp, lastValue: value } });
   emit('sensor_update', { sensorId: sensor.sensorId, value, unit: reading.unit, level, timestamp: r.timestamp });
@@ -61,7 +63,8 @@ export async function ingestReading(deviceId: string | null, r: IncomingReading)
   if (Date.now() - last < cooldownMs) return { reading, duplicate: false, persistent: true, suppressed: 'cooldown' };
   lastHazardAt.set(sensor.sensorId, Date.now());
 
-  const hazardType = hazardTypeForSensor(sensor.type, level);
+  // Flame modules have no SensorType of their own: IDs starting FLAME count as fire evidence.
+  const hazardType = /^flame/i.test(sensor.sensorId) ? 'FIRE' : hazardTypeForSensor(sensor.type, level);
   const severity = severityForSensor(level, value, sensor.criticalThreshold, cfg.severity);
   const { hazard, alert, incident, fused } = await createHazard({
     type: hazardType, severity, location: sensor.location, source: 'SENSOR', sensorId: sensor.id, confidence: level === 'ANOMALY' ? 0.75 : 0.95,
@@ -70,10 +73,16 @@ export async function ingestReading(deviceId: string | null, r: IncomingReading)
   return { reading, duplicate: false, persistent: true, hazard, alert, incident, fused };
 }
 
+export async function assertOwnsSensor(deviceId: string, sensorId: string) {
+  const s = await prisma.sensor.findUnique({ where: { sensorId }, include: { device: true } });
+  if (!s) throw notFound(`Unknown sensor ${sensorId}`);
+  if (s.device?.deviceId !== deviceId) throw forbidden(`Sensor ${sensorId} is not registered under ${deviceId}`);
+}
+
 export async function ingestBatch(deviceId: string, readings: IncomingReading[]) {
   let accepted = 0; let rejected = 0; const errors: Array<{ eventId?: string; error: string }> = [];
   for (const r of readings) {
-    try { await ingestReading(deviceId, r); accepted++; }
+    try { await assertOwnsSensor(deviceId, r.sensorId); await ingestReading(deviceId, r); accepted++; }
     catch (e: any) { rejected++; errors.push({ eventId: r.eventId, error: e.message ?? 'unknown error' }); }
   }
   return { accepted, rejected, errors };

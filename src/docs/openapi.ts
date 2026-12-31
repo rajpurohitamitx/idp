@@ -4,7 +4,7 @@ const HazardSource = { type: 'string', enum: ['CAMERA', 'SENSOR', 'FUSED', 'MANU
 const HazardStatus = { type: 'string', enum: ['ACTIVE', 'ACKNOWLEDGED', 'RESOLVED', 'FALSE_ALARM'] };
 const HazardType = {
   type: 'string',
-  enum: ['NO_HELMET', 'NO_SAFETY_VEST', 'NO_GLOVES', 'NO_SAFETY_SHOES', 'GAS_LEAK', 'SMOKE', 'FIRE', 'HIGH_TEMPERATURE', 'THERMAL_ANOMALY', 'ELECTRICAL_ANOMALY', 'RESTRICTED_ZONE', 'UNKNOWN_HAZARD', 'OTHER'],
+  enum: ['NO_HELMET', 'NO_SAFETY_VEST', 'NO_GLOVES', 'NO_SAFETY_SHOES', 'NO_GOGGLES', 'NO_MASK', 'NO_HARNESS', 'GAS_LEAK', 'SMOKE', 'FIRE', 'HIGH_TEMPERATURE', 'THERMAL_ANOMALY', 'ELECTRICAL_ANOMALY', 'RESTRICTED_ZONE', 'UNKNOWN_HAZARD', 'OTHER'],
 };
 const SensorType = { type: 'string', enum: ['GAS', 'SMOKE', 'TEMPERATURE', 'HUMIDITY', 'ELECTRICAL', 'THERMAL', 'OTHER'] };
 const DeviceType = { type: 'string', enum: ['CAMERA', 'ESP32', 'SENSOR_CONTROLLER', 'RFID_READER', 'THERMAL_SENSOR', 'GATEWAY', 'OTHER'] };
@@ -66,7 +66,7 @@ export const openapiDocument = {
       Sensor: { type: 'object', properties: { id: { type: 'string' }, sensorId: { type: 'string', example: 'GAS-001' }, name: { type: 'string' }, type: SensorType, unit: { type: 'string', example: 'ppm' }, location: { type: 'string' }, status: OnlineStatus, warningThreshold: { type: 'number', nullable: true }, criticalThreshold: { type: 'number', nullable: true }, lowWarningThreshold: { type: 'number', nullable: true }, lastValue: { type: 'number', nullable: true }, lastReadingAt: { type: 'string', format: 'date-time', nullable: true } } },
       SensorReading: { type: 'object', properties: { eventId: { type: 'string' }, sensorId: { type: 'string' }, value: { type: 'number', nullable: true }, unit: { type: 'string' }, level: { type: 'string', enum: ['NORMAL', 'WARNING', 'CRITICAL', 'ANOMALY'] }, timestamp: { type: 'string', format: 'date-time' } } },
       Image: { type: 'object', properties: { id: { type: 'string' }, imageId: { type: 'string', example: 'IMG-000123' }, cameraId: { type: 'string' }, storagePath: { type: 'string' }, mimeType: { type: 'string' }, sizeBytes: { type: 'integer' }, location: { type: 'string' }, capturedAt: { type: 'string', format: 'date-time' }, status: { type: 'string', enum: ['RECEIVED', 'PROCESSING', 'COMPLETE', 'FAILED'] } } },
-      ImageAnalysisResult: { type: 'object', properties: { imageId: { type: 'string' }, status: { type: 'string' }, overallResult: { type: 'string', enum: ['COMPLIANT', 'VIOLATION', 'NO_PERSON'] }, ppe: { $ref: '#/components/schemas/PpeSummary' }, hazardsCreated: { type: 'integer' } } },
+      ImageAnalysisResult: { type: 'object', properties: { imageId: { type: 'string' }, status: { type: 'string' }, overallResult: { type: 'string', enum: ['COMPLIANT', 'VIOLATION', 'UNKNOWN'] }, ppe: { $ref: '#/components/schemas/PpeSummary' }, hazardsCreated: { type: 'integer' } } },
       AiDetectionResponse: {
         type: 'object', description: 'Response contract of the AI microservice (ai-service) POST /analyze, consumed internally by the backend.',
         properties: { imageId: { type: 'string' }, modelName: { type: 'string', example: 'ppe-hazard-heuristic' }, modelVersion: { type: 'string', example: '1.0.0-cv' }, processingTimeMs: { type: 'integer' }, detections: { type: 'array', items: { $ref: '#/components/schemas/Detection' } } },

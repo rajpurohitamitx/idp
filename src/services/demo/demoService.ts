@@ -10,9 +10,22 @@ import bcrypt from 'bcryptjs';
 import { env } from '../../config/env';
 
 export async function seedDemoData() {
-  const admin = await prisma.user.upsert({ where: { email: 'admin@demo.industrialguardian.local' }, update: {}, create: { email: 'admin@demo.industrialguardian.local', name: 'Demo Admin', role: 'ADMIN', passwordHash: await bcrypt.hash(env.SEED_ADMIN_PASSWORD ?? 'Admin@12345', 12) } });
-  await prisma.user.upsert({ where: { email: 'supervisor@demo.industrialguardian.local' }, update: {}, create: { email: 'supervisor@demo.industrialguardian.local', name: 'Demo Supervisor', role: 'SUPERVISOR', passwordHash: await bcrypt.hash(env.SEED_SUPERVISOR_PASSWORD ?? 'Super@12345', 12) } });
-  await prisma.user.upsert({ where: { email: 'operator@demo.industrialguardian.local' }, update: {}, create: { email: 'operator@demo.industrialguardian.local', name: 'Demo Operator', role: 'OPERATOR', passwordHash: await bcrypt.hash(env.SEED_OPERATOR_PASSWORD ?? 'Oper@12345', 12) } });
+  // Never seed publicly-known credentials. Demo accounts are created only when
+  // the operator explicitly supplies three strong passwords via environment.
+  const passwords = {
+    admin: env.SEED_ADMIN_PASSWORD,
+    supervisor: env.SEED_SUPERVISOR_PASSWORD,
+    operator: env.SEED_OPERATOR_PASSWORD,
+  };
+  if (Object.values(passwords).some((value) => !value || value.length < 16)) {
+    throw new Error('Demo seeding requires SEED_ADMIN_PASSWORD, SEED_SUPERVISOR_PASSWORD and SEED_OPERATOR_PASSWORD (each at least 16 characters).');
+  }
+  const adminHash = await bcrypt.hash(passwords.admin!, 12);
+  const supervisorHash = await bcrypt.hash(passwords.supervisor!, 12);
+  const operatorHash = await bcrypt.hash(passwords.operator!, 12);
+  const admin = await prisma.user.upsert({ where: { email: 'admin@demo.industrialguardian.local' }, update: { passwordHash: adminHash }, create: { email: 'admin@demo.industrialguardian.local', name: 'Demo Admin', role: 'ADMIN', passwordHash: adminHash } });
+  await prisma.user.upsert({ where: { email: 'supervisor@demo.industrialguardian.local' }, update: { passwordHash: supervisorHash }, create: { email: 'supervisor@demo.industrialguardian.local', name: 'Demo Supervisor', role: 'SUPERVISOR', passwordHash: supervisorHash } });
+  await prisma.user.upsert({ where: { email: 'operator@demo.industrialguardian.local' }, update: { passwordHash: operatorHash }, create: { email: 'operator@demo.industrialguardian.local', name: 'Demo Operator', role: 'OPERATOR', passwordHash: operatorHash } });
 
   const device = await prisma.device.upsert({ where: { deviceId: 'DEMO-ESP32-001' }, update: {}, create: { deviceId: 'DEMO-ESP32-001', name: 'Demo Safety Controller', type: 'SENSOR_CONTROLLER', location: 'Production Floor A', status: 'ONLINE', lastHeartbeat: new Date(), isDemo: true } });
   const camera = await prisma.camera.upsert({ where: { cameraId: 'DEMO-CAMERA-04' }, update: {}, create: { cameraId: 'DEMO-CAMERA-04', name: 'Camera 04', location: 'Production Floor A', status: 'ONLINE', deviceId: device.id, isDemo: true, lastHeartbeat: new Date() } });

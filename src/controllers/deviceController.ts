@@ -8,7 +8,7 @@ import { registerDevice, recordHeartbeat } from '../services/device/deviceServic
 import { getConfig } from '../config/settings';
 import { nextCommandsForDevice, acknowledgeCommand } from '../services/device/commandService';
 
-const safe = (d: any) => ({ id: d.id, deviceId: d.deviceId, name: d.name, type: d.type, location: d.location, status: d.status, firmwareVersion: d.firmwareVersion, lastHeartbeat: d.lastHeartbeat, lastCommunication: d.lastCommunication, authorized: d.authorized, createdAt: d.createdAt, updatedAt: d.updatedAt });
+const safe = (d: any) => ({ id: d.id, deviceId: d.deviceId, name: d.name, type: d.type, location: d.location, status: d.status, firmwareVersion: d.firmwareVersion, lastHeartbeat: d.lastHeartbeat, lastCommunication: d.lastCommunication, authorized: d.authorized, config: d.config, createdAt: d.createdAt, updatedAt: d.updatedAt });
 
 export const listDevices = h(async (_req, res) => ok(res, (await prisma.device.findMany({ orderBy: { createdAt: 'desc' } })).map(safe)));
 export const getDevice = h(async (req, res) => {
@@ -72,6 +72,6 @@ export const pollCommands = h(async (req, res) => {
 
 export const acknowledgeDeviceCommand = h(async (req, res) => {
   const input = commandAckSchema.parse(req.body);
-  const cmd = await acknowledgeCommand(input);
+  const cmd = await acknowledgeCommand(input, req.device!.id);
   ok(res, { commandId: cmd.commandId, status: cmd.status });
 });
