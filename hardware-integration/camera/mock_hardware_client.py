@@ -26,7 +26,7 @@ class MockDevice:
 
     def heartbeat(self):
         body = {"deviceId": self.device_id, "timestamp": iso_now(), "firmwareVersion": "1.0.0-mock", "uptimeSeconds": int(time.time()), "signalStrength": -55}
-        r = requests.post(f"{self.backend}/api/devices/heartbeat", json=body, timeout=8)
+        r = requests.post(f"{self.backend}/api/devices/heartbeat", json=body, timeout=8, headers=self.headers)
         print("heartbeat ->", r.status_code, r.json() if r.ok else r.text)
 
     def queue_reading(self, sensor_id: str, sensor_type: str, value: float, unit: str):

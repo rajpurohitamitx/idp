@@ -1,36 +1,36 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Video, Camera, Radio, Users, DoorOpen, Bell, FileWarning, BarChart3, ShieldAlert, HardDrive, Settings } from 'lucide-react';
+import { Activity, BarChart3, Bell, Camera, ChevronRight, Cpu, DoorOpen, FileWarning, HardDrive, LayoutDashboard, Radio, Settings2, ShieldAlert, Users, Video, Waves } from 'lucide-react';
 
-const ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/live-monitoring', label: 'Live Monitoring', icon: Video },
-  { to: '/image-analysis', label: 'Image Analysis', icon: Camera },
-  { to: '/cameras', label: 'Cameras', icon: Camera },
-  { to: '/sensors', label: 'Sensors', icon: Radio },
-  { to: '/workers', label: 'Workers', icon: Users },
-  { to: '/access', label: 'Access Log', icon: DoorOpen },
-  { to: '/alerts', label: 'Alerts', icon: Bell },
-  { to: '/incidents', label: 'Incidents', icon: FileWarning },
-  { to: '/restricted-zones', label: 'Restricted Zones', icon: ShieldAlert },
-  { to: '/devices', label: 'Devices', icon: HardDrive },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/settings', label: 'Settings', icon: Settings },
+const GROUPS = [
+  { label: 'WORKSPACE', items: [
+    { to: '/', label: 'Overview', icon: LayoutDashboard },
+    { to: '/live-monitoring', label: 'Live monitoring', icon: Video },
+    { to: '/image-analysis', label: 'Vision studio', icon: Camera },
+  ]},
+  { label: 'OPERATIONS', items: [
+    { to: '/cameras', label: 'Cameras', icon: Camera },
+    { to: '/sensors', label: 'Sensors & telemetry', icon: Radio },
+    { to: '/workers', label: 'Workforce', icon: Users },
+    { to: '/access', label: 'Access events', icon: DoorOpen },
+    { to: '/restricted-zones', label: 'Safety zones', icon: ShieldAlert },
+  ]},
+  { label: 'RESPONSE & INSIGHTS', items: [
+    { to: '/alerts', label: 'Alerts', icon: Bell },
+    { to: '/incidents', label: 'Incidents', icon: FileWarning },
+    { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  ]},
+  { label: 'SYSTEM', items: [
+    { to: '/devices', label: 'Devices', icon: HardDrive },
+    { to: '/hardware', label: 'Hardware centre', icon: Cpu },
+    { to: '/settings', label: 'Settings', icon: Settings2 },
+  ]},
 ];
 
 export function Sidebar() {
-  return (
-    <aside className="w-56 shrink-0 border-r border-line bg-panel h-full flex flex-col">
-      <div className="px-4 py-4 border-b border-line">
-        <div className="font-semibold tracking-tight">Industrial Guardian</div>
-        <div className="text-xs text-slate-500">Safety Platform</div>
-      </div>
-      <nav className="flex-1 overflow-y-auto py-2">
-        {ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex items-center gap-2.5 px-4 py-2 text-sm ${isActive ? 'bg-panel2 text-safety border-r-2 border-safety' : 'text-slate-400 hover:text-slate-200 hover:bg-panel2/60'}`}>
-            <Icon size={16} /> {label}
-          </NavLink>
-        ))}
-      </nav>
-    </aside>
-  );
+  return <aside className="sidebar">
+    <div className="brand-lockup"><div className="brand-mark"><Activity size={20}/></div><div><div className="brand-name">INDUSTRIAL<span>GUARDIAN</span></div><div className="brand-caption">SAFETY INTELLIGENCE</div></div></div>
+    <div className="site-switcher"><div className="site-avatar">IG</div><div className="min-w-0"><div className="site-name">Main facility</div><div className="site-subtitle">Operations workspace</div></div><ChevronRight size={15} className="ml-auto text-slate-500"/></div>
+    <nav className="sidebar-nav">{GROUPS.map(group => <div className="nav-group" key={group.label}><div className="nav-heading">{group.label}</div>{group.items.map(({to,label,icon:Icon}) => <NavLink key={to} to={to} end={to==='/'} className={({isActive})=>`nav-item ${isActive?'nav-item-active':''}`}><Icon size={17}/><span>{label}</span>{label==='Alerts'&&<span className="nav-live-dot"/>}</NavLink>)}</div>)}</nav>
+    <div className="sidebar-footer"><div className="system-health"><span className="health-pulse"/><div><div className="health-title">System monitoring</div><div className="health-caption">Connection status is live</div></div><Waves size={16} className="ml-auto text-emerald-400"/></div><div className="sidebar-version">INDUSTRIAL GUARDIAN <span>·</span> CONTROL ROOM</div></div>
+  </aside>;
 }

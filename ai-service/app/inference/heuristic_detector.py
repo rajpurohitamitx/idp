@@ -72,7 +72,7 @@ def _detect_smoke_fire(bgr: np.ndarray) -> List[Detection]:
 
 
 class HeuristicDetector:
-    name = "ppe-hazard-heuristic"
+    name = "heuristic-opencv"
     version = "1.0.0-cv"
 
     def detect(self, image: np.ndarray) -> List[Detection]:
@@ -101,5 +101,5 @@ class HeuristicDetector:
             else:
                 detections.append(Detection("NO_SAFETY_VEST", min(0.55 + (0.15 - vest_frac), 0.9), BoundingBox(x, torso_y0, w, torso_y1 - torso_y0)))
 
-        detections.extend(_detect_smoke_fire(image))
+        # No fire/smoke colour heuristics are emitted as detections.
         return detections

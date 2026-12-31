@@ -13,12 +13,12 @@ def test_detector_runs_on_random_image():
     assert isinstance(out, list)
 
 
-def test_detects_fire_colored_region():
+def test_fire_coloured_regions_are_not_misreported_as_fire():
     d = HeuristicDetector()
     img = np.full((480, 640, 3), (40, 40, 40), dtype='uint8')
     cv2.rectangle(img, (200, 200), (400, 350), (10, 160, 220), -1)
     out = to_json(d.detect(img))
-    assert any(x['type'] == 'FIRE' for x in out)
+    assert all(x['type'] not in {'FIRE', 'SMOKE'} for x in out)
 
 
 def test_bounding_boxes_are_well_formed():

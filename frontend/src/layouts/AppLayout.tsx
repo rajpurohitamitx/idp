@@ -1,14 +1,4 @@
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from '../components/Sidebar';
 import { Topbar } from '../components/Topbar';
-export function AppLayout() {
-  return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        <Topbar />
-        <main className="flex-1 overflow-y-auto p-6"><Outlet /></main>
-      </div>
-    </div>
-  );
-}
+export function AppLayout() { return <div className="app-shell"><Sidebar/><div className="app-main"><Topbar/><main className="page-content"><Outlet/></main></div></div>; }

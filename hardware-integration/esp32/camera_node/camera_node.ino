@@ -6,21 +6,28 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
+#include <WiFiClientSecure.h>
+#include <time.h>
 
 const char* WIFI_SSID = "YOUR_WIFI_SSID";
 const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
-const char* BACKEND_URL = "http://192.168.1.50:4000";
+const char* BACKEND_URL = "https://idp-lilac.vercel.app";
 const char* DEVICE_ID = "CAMERA-NODE-001";
 const char* CAMERA_ID = "CAMERA-04";
 const char* DEVICE_TOKEN = "igd_REPLACE_WITH_ISSUED_TOKEN";
-const char* LOCATION = "Production Floor A";
 
 unsigned long captureIntervalMs = 10000;
 unsigned long lastCapture = 0;
 unsigned long lastHeartbeat = 0;
 unsigned long lastCommandPoll = 0;
 
-String isoNow();
+WiFiClientSecure tls;
+String isoNow() {
+  time_t now = time(nullptr);
+  char b[25];
+  strftime(b, sizeof(b), "%Y-%m-%dT%H:%M:%SZ", gmtime(&now));
+  return String(b);
+}
 
 // AI-Thinker ESP32-CAM pin map
 #define PWDN_GPIO_NUM     32
@@ -63,7 +70,7 @@ bool captureAndUpload() {
   if (!fb) { Serial.println("Camera capture failed"); return false; }
 
   HTTPClient http;
-  http.begin(String(BACKEND_URL) + "/api/images/analyze");
+  http.begin(tls, String(BACKEND_URL) + "/api/images/analyze");
   http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
   String boundary = "IGBoundary7MA4YWxkTrZu0gW";
   http.addHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
@@ -75,14 +82,13 @@ bool captureAndUpload() {
     "--" + boundary + "\r\n"
     "Content-Disposition: form-data; name=\"timestamp\"\r\n\r\n" + isoNow() + "\r\n"
     "--" + boundary + "\r\n"
-    "Content-Disposition: form-data; name=\"location\"\r\n\r\n" + String(LOCATION) + "\r\n"
-    "--" + boundary + "\r\n"
     "Content-Disposition: form-data; name=\"image\"; filename=\"frame.jpg\"\r\n"
     "Content-Type: image/jpeg\r\n\r\n";
   String tail = "\r\n--" + boundary + "--\r\n";
 
   int totalLen = head.length() + fb->len + tail.length();
   uint8_t* body = (uint8_t*)malloc(totalLen);
+  if (!body) { esp_camera_fb_return(fb); http.end(); return false; }
   memcpy(body, head.c_str(), head.length());
   memcpy(body + head.length(), fb->buf, fb->len);
   memcpy(body + head.length() + fb->len, tail.c_str(), tail.length());
@@ -97,9 +103,18 @@ bool captureAndUpload() {
   return ok;
 }
 
+void sendHeartbeat() {
+  HTTPClient http;
+  http.begin(tls, String(BACKEND_URL) + "/api/v1/devices/heartbeat");
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
+  Serial.printf("heartbeat -> %d\n", http.POST(String("{\"deviceId\":\"") + DEVICE_ID + "\"}"));
+  http.end();
+}
+
 void pollCommands() {
   HTTPClient http;
-  http.begin(String(BACKEND_URL) + "/api/devices/" + DEVICE_ID + "/commands");
+  http.begin(tls, String(BACKEND_URL) + "/api/devices/" + DEVICE_ID + "/commands");
   http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
   int code = http.GET();
   if (code == 200) {
@@ -109,14 +124,14 @@ void pollCommands() {
       JsonArray arr = doc["data"].as<JsonArray>();
       for (JsonObject cmd : arr) {
         if (String((const char*)cmd["command"]) == "CAPTURE_IMAGE") {
-          captureAndUpload();
+          bool done = captureAndUpload();
           StaticJsonDocument<256> ack;
           ack["commandId"] = cmd["commandId"];
           ack["deviceId"] = DEVICE_ID;
-          ack["status"] = "COMPLETED";
+          ack["status"] = done ? "COMPLETED" : "FAILED";
           String ackBody; serializeJson(ack, ackBody);
           HTTPClient ackHttp;
-          ackHttp.begin(String(BACKEND_URL) + "/api/devices/commands/ack");
+          ackHttp.begin(tls, String(BACKEND_URL) + "/api/devices/commands/ack");
           ackHttp.addHeader("Content-Type", "application/json");
           ackHttp.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
           ackHttp.POST(ackBody);
@@ -134,10 +149,14 @@ void setup() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   while (WiFi.status() != WL_CONNECTED) { delay(500); Serial.print("."); }
   Serial.println("\nCamera node ready, WiFi connected.");
+  tls.setInsecure();  // prototype only
+  configTime(0, 0, "pool.ntp.org");
+  while (time(nullptr) < 1700000000) delay(200);
 }
 
 void loop() {
   unsigned long now = millis();
+  if (!lastHeartbeat || now - lastHeartbeat >= 30000) { sendHeartbeat(); lastHeartbeat = now; }
   if (now - lastCapture >= captureIntervalMs) { captureAndUpload(); lastCapture = now; }
   if (now - lastCommandPoll >= 2000) { pollCommands(); lastCommandPoll = now; }
   delay(50);

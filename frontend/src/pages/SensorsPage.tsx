@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'rec
 import * as sensorService from '../services/sensorService';
 import type { Sensor } from '../types';
 import { StatusDot } from '../components/StatusDot';
+import { useLive } from '../hooks/useLive';
 import { useSocketEvent } from '../hooks/useSocketEvent';
 
 export function SensorsPage() {
@@ -11,6 +12,7 @@ export function SensorsPage() {
   const [history, setHistory] = useState<Sensor | null>(null);
   const refresh = () => sensorService.listSensors().then(setSensors);
   useEffect(() => { refresh(); }, []);
+  useLive(refresh);
   useSocketEvent('sensor_update', refresh);
 
   useEffect(() => { if (expanded) sensorService.getSensor(expanded).then(setHistory); }, [expanded]);

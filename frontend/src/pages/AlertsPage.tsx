@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import * as alertService from '../services/alertService';
 import type { Alert } from '../types';
 import { SeverityBadge } from '../components/SeverityBadge';
+import { useLive } from '../hooks/useLive';
 import { useSocketEvent } from '../hooks/useSocketEvent';
 
 export function AlertsPage() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const refresh = () => alertService.listAlerts().then(setAlerts);
   useEffect(() => { refresh(); }, []);
+  useLive(refresh);
   useSocketEvent('new_alert', refresh);
   useSocketEvent('alert_updated', refresh);
 
