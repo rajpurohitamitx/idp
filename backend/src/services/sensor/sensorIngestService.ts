@@ -68,7 +68,7 @@ export async function ingestReading(deviceId: string | null, r: IncomingReading)
   const severity = severityForSensor(level, value, sensor.criticalThreshold, cfg.severity);
   const { hazard, alert, incident, fused } = await createHazard({
     type: hazardType, severity, location: sensor.location, source: 'SENSOR', sensorId: sensor.id, confidence: level === 'ANOMALY' ? 0.75 : 0.95,
-    details: { value, unit: reading.unit, warningThreshold: sensor.warningThreshold, criticalThreshold: sensor.criticalThreshold, level, anomaly: anomalyInfo },
+    details: { value, unit: reading.unit, warningThreshold: sensor.warningThreshold, criticalThreshold: sensor.criticalThreshold, level, anomaly: anomalyInfo, isDemo: sensor.isDemo },
   });
   return { reading, duplicate: false, persistent: true, hazard, alert, incident, fused };
 }
