@@ -68,3 +68,23 @@ A single industrial decision-support platform that receives camera frames and se
 Before a factory pilot: obtain rights-cleared datasets and model weights; inspect labels and image provenance; train separate task-appropriate models; test on site-separated held-out data; measure per-class precision/recall and false-negative rates; validate camera angles, distances, lighting, occlusion and PPE variants; run shadow mode with human-reviewed ground truth; calibrate sensors against traceable references; test offline/restart/clock-drift/duplicate-message cases; conduct security, load and backup/restore tests; and obtain independent site safety approval.
 
 Do not use this platform to control emergency stops, evacuation, certified fire alarms, machine guarding or autonomous access decisions. Until all acceptance gates pass, describe it as an experimental monitoring and decision-support platform.
+
+## Hardware onboarding and UI interaction follow-up
+
+- Hardware Centre now has an in-product connection guide and a clear route to register the first controller.
+- Device registration offers ESP32, sensor-controller, industrial gateway and RFID-reader types. Sensors can be registered as individual channels under a controller; cameras are separately registered with optional stream URL and entry-camera flag.
+- Added `HARDWARE-CONNECTION-GUIDE.md` covering recommended topology, pairing-code claim flow, calibration, network camera separation, roles and safety boundaries.
+- Added an administrator-only Users & Roles page for creating staff accounts, changing roles and deactivating accounts. Supported roles are ADMIN, SUPERVISOR and OPERATOR.
+- Topbar search now opens a keyboard-accessible page navigator (Ctrl/Cmd+K); notification button navigates to Alerts.
+- Camera capture, alert actions and incident resolution now provide visible success/error feedback instead of silently failing.
+- These are software/UI improvements only. No physical ESP32, sensor, camera or factory network has been connected or commissioned in this environment. The example ESP32 firmware still requires device-specific wiring, calibration and secure provisioning.
+
+## Hardware onboarding and UI interaction follow-up
+
+- Hardware Centre now has an in-product connection guide and a clear route to register the first controller.
+- Device registration offers ESP32, sensor-controller, industrial gateway and RFID-reader types. Sensors can be registered as individual channels under a controller; cameras are separately registered with optional stream URL and entry-camera flag.
+- Added `HARDWARE-CONNECTION-GUIDE.md` covering recommended topology, pairing-code claim flow, calibration, network camera separation, roles and safety boundaries.
+- Added an administrator-only Users & Roles page for creating staff accounts, changing roles and deactivating accounts. Supported roles are ADMIN, SUPERVISOR and OPERATOR.
+- Topbar search now opens a keyboard-accessible page navigator (Ctrl/Cmd+K); notification button navigates to Alerts.
+- Camera capture, alert actions and incident resolution now provide visible success/error feedback instead of silently failing.
+- These are software/UI improvements only. No physical ESP32, sensor, camera or factory network has been connected or commissioned in this environment. The example ESP32 firmware still requires device-specific wiring, calibration and secure provisioning.
