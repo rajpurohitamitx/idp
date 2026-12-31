@@ -26,7 +26,8 @@ export function SettingsPage() {
       const result = await fn();
       setMsg(`${label}: completed successfully. ${result?.message ?? ''}`.trim());
     } catch (e: any) {
-      setMsg(`${label}: ${e?.response?.data?.error?.message ?? e?.response?.data?.message ?? e?.message ?? 'Simulation failed'}`);
+      const error = e?.response?.data?.error;
+      setMsg(`${label}: ${error?.code ? `${error.code} — ` : ''}${error?.message ?? e?.response?.data?.message ?? e?.message ?? 'Simulation failed'}${error?.requestId ? ` (request ${error.requestId})` : ''}`);
     } finally { setBusy(false); }
   };
 
@@ -39,24 +40,28 @@ export function SettingsPage() {
   const runAll = async () => {
     if (busy) return;
     setBusy(true);
-    setMsg('Preparing demo facility data…');
+    const steps: Array<[string, () => Promise<any>]> = [
+      ['Seed demo data', demoService.seedDemo],
+      ['PPE violation', demoService.simulatePpe],
+      ['Fusion hazard', demoService.simulateFusion],
+      ['RFID access', demoService.simulateAccess],
+      ['Device heartbeat', demoService.simulateHeartbeat],
+    ];
+    const results: string[] = [];
     try {
-      await demoService.seedDemo();
-      const steps: Array<[string, () => Promise<any>]> = [
-        ['PPE violation', demoService.simulatePpe],
-        ['Fusion hazard', demoService.simulateFusion],
-        ['RFID access', demoService.simulateAccess],
-        ['Device heartbeat', demoService.simulateHeartbeat],
-      ];
-      const completed: string[] = [];
       for (const [label, action] of steps) {
         setMsg(`Running ${label}…`);
-        await action();
-        completed.push(label);
+        try {
+          await action();
+          results.push(`✓ ${label}`);
+        } catch (e: any) {
+          const error = e?.response?.data?.error;
+          const detail = error?.message ?? e?.response?.data?.message ?? e?.message ?? 'Unknown error';
+          results.push(`✕ ${label}: ${error?.code ? `${error.code} — ` : ''}${detail}${error?.requestId ? ` (request ${error.requestId})` : ''}`);
+        }
       }
-      setMsg(`All simulations completed: ${completed.join(', ')}. All generated records are marked as demo data.`);
-    } catch (e: any) {
-      setMsg(`Simulation stopped: ${e?.response?.data?.error?.message ?? e?.response?.data?.message ?? e?.message ?? 'Unknown error'}. Any earlier demo steps may already have completed.`);
+      const failed = results.filter((x) => x.startsWith('✕'));
+      setMsg(failed.length ? `Simulation run finished with ${failed.length} failure(s):\n${results.join('\n')}` : `All simulations completed successfully.\n${results.join('\n')}\nAll generated records are marked as demo data.`);
     } finally { setBusy(false); }
   };
 
@@ -77,7 +82,7 @@ export function SettingsPage() {
           <button className="btn btn-ghost" disabled={busy} onClick={() => runDemo('RFID access', demoService.simulateAccess)}>Simulate RFID Access</button>
           <button className="btn btn-ghost" disabled={busy} onClick={() => runDemo('Device heartbeat', demoService.simulateHeartbeat)}>Simulate Device Heartbeat</button>
         </div>
-        {msg && <div role="status" aria-live="polite" className="rounded-lg border border-line bg-panel2 p-3 text-sm text-slate-200">{msg}</div>}
+        {msg && <div role="status" aria-live="polite" className="rounded-lg border border-line bg-panel2 p-3 text-sm text-slate-200 whitespace-pre-line">{msg}</div>}
       </div>
       <div className="card p-4">
         <h2 className="text-sm font-medium text-slate-300 mb-3">Effective Configuration</h2>
