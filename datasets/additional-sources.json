@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "notice": "Discovery register only. No third-party dataset is bundled, downloaded, audited, or represented as training data in this release.",
+  "sources": [
+    {
+      "id": "mendeley_ppe_2025",
+      "name": "Dataset of Personal Protective Equipment (PPE)",
+      "url": "https://data.mendeley.com/datasets/zkzghjvpn2",
+      "license": "CC BY 4.0 (reported by NLM Dataset Catalog)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "reported_scope": "Industrial PPE detection",
+      "status": "candidate_pending_content_and_terms_review",
+      "commercial_use": "candidate_subject_to_license_and_source_review"
+    },
+    {
+      "id": "hf_cognisight_ppe",
+      "name": "PPE_Detection",
+      "url": "https://huggingface.co/datasets/cognisightlabs/PPE_Detection",
+      "license": "CC BY 4.0 (dataset card declaration)",
+      "reported_scope": "Vest, safety shoe, mask, helmet, goggles, gloves; 16,014 annotated objects reported",
+      "status": "candidate_pending_content_and_provenance_audit",
+      "commercial_use": "candidate_subject_to_license_and_source_review"
+    },
+    {
+      "id": "sh17",
+      "name": "SH17",
+      "url": "https://github.com/ahmadmughees/SH17dataset",
+      "license": "CC BY-NC-SA 4.0",
+      "reported_scope": "8,099 images; 75,994 instances; 17 classes",
+      "status": "research_only_exclude_from_commercial_training_without_permission",
+      "commercial_use": "not_permitted_under_stated_license"
+    },
+    {
+      "id": "dfire",
+      "name": "D-Fire",
+      "url": "https://github.com/PamanGie/fire",
+      "license": "Repository states CC0 for the collection; README explicitly says third-party images remain subject to original-provider terms",
+      "reported_scope": "21,000+ images; fire, smoke and negatives; YOLO labels",
+      "status": "hold_per_image_rights_review_required",
+      "commercial_use": "only after image-level/source-provider rights and privacy review",
+      "license_url": "https://github.com/gaia-solutions-on-demand/DFireDataset/blob/master/LICENSE"
+    },
+    {
+      "id": "osha_safety_openconstruction",
+      "name": "OSHA-driven Safety Dataset",
+      "url": "https://azure2212.github.io/OpenConstruction/datasets/detail.html?id=OSHA-safety",
+      "license": "Apache-2.0 (catalogue report; verify upstream)",
+      "reported_scope": "55,594 images; 28 classes",
+      "status": "candidate_pending_upstream_license_and_content_verification",
+      "commercial_use": "candidate_subject_to_upstream_verification"
+    },
+    {
+      "id": "ultralytics_construction_ppe",
+      "name": "Construction-PPE",
+      "url": "https://docs.ultralytics.com/datasets/detect/construction-ppe",
+      "license": "CC BY 4.0 (dataset documentation)",
+      "reported_scope": "1,000 images; 14,863 boxes; 12 classes",
+      "status": "candidate_pending_download_and_audit",
+      "commercial_use": "candidate_subject_to_attribution_and_stack_license_review"
+    },
+    {
+      "id": "open_images",
+      "name": "Google Open Images",
+      "url": "https://github.com/openimages/dataset/blob/main/READMEV1.md",
+      "license": "Annotations CC BY 4.0; images have per-image licence metadata (often CC BY 2.0) and must be individually verified",
+      "reported_scope": "Large-scale general image dataset; broad object labels; not a ready-made PPE detection dataset",
+      "status": "optional_candidate_per_image_rights_and_box_label_filtering_required",
+      "commercial_use": "only for images whose individual terms and attribution have been verified"
+    }
+  ]
+}

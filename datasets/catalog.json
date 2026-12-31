@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "policy": "Research register only. Nothing here is claimed downloaded, licensed for every image, trained, or validated. Verify the exact source revision and all image-level rights before use.",
+  "sources": [
+    {
+      "id": "cognisight_ppe",
+      "task": "PPE object detection",
+      "reported_content": "16,014 labelled objects across vest, safety shoe, mask, helmet, goggles and gloves; image count not specified in the card",
+      "declared_license": "CC BY 4.0 (Hugging Face dataset card)",
+      "status": "candidate_requires_source_lineage_review",
+      "url": "https://huggingface.co/datasets/cognisightlabs/PPE_Detection",
+      "notes": "Dataset card declares CC BY 4.0. Inspect image origins, split integrity, annotation correctness and attribution before training."
+    },
+    {
+      "id": "roboflow_hardhat_safetyvest",
+      "task": "helmet/head and vest object detection",
+      "reported_content": "22,068 images; 3 classes shown on dataset page",
+      "declared_license": "CC BY 4.0 (Roboflow dataset page)",
+      "status": "candidate_requires_revision_and_terms_review",
+      "url": "https://universe.roboflow.com/ppe-kit-detection/hardhat-safetyvest/dataset/1",
+      "notes": "Download requires Roboflow credentials through the existing downloader; inspect class map and current terms."
+    },
+    {
+      "id": "d_fire",
+      "task": "fire and smoke object detection",
+      "reported_content": "21,000+ images; fire, smoke and negative images; YOLO annotations",
+      "declared_license": "Repository collection CC0 1.0; README warns embedded third-party images retain provider terms",
+      "status": "candidate_per_image_rights_review_required",
+      "url": "https://github.com/gaia-solutions-on-demand/DFireDataset",
+      "notes": "The repository LICENSE applies CC0 to the collection only to the extent of rights held by the affirmer; third-party source images and privacy/publicity rights still require review."
+    },
+    {
+      "id": "sh17",
+      "task": "industrial PPE detection",
+      "reported_content": "8,099 images; 75,994 instances; 17 classes",
+      "declared_license": "CC BY-NC-SA 4.0",
+      "status": "research_only_exclude_commercial_without_permission",
+      "url": "https://github.com/ahmadmughees/SH17dataset",
+      "notes": "Non-commercial ShareAlike dataset; not suitable for a commercial model without separate permission."
+    },
+    {
+      "id": "ur_fall",
+      "task": "human fall detection",
+      "reported_content": "70 sequences: 30 falls and 40 activities of daily living; RGB/depth and accelerometer data",
+      "declared_license": "CC BY-NC-SA 4.0",
+      "status": "research_only_exclude_commercial_without_permission",
+      "url": "https://www.fenix.ur.edu.pl/~mkepski/ds/uf.html",
+      "notes": "Small academic fall dataset; not representative of industrial falls or camera deployment."
+    },
+    {
+      "id": "open_images",
+      "task": "general object pretraining/context",
+      "reported_content": "Approximately 9 million image URLs and annotations across thousands of classes",
+      "declared_license": "Annotations CC BY 4.0; image rights are individual and must be verified",
+      "status": "candidate_metadata_filter_and_image_level_rights_review",
+      "url": "https://github.com/openimages/dataset",
+      "notes": "Not a ready-made industrial PPE dataset. Preserve image URL, author, licence and attribution metadata for each image."
+    },
+    {
+      "id": "mvtec_ad",
+      "task": "industrial visual anomaly benchmark",
+      "reported_content": "5,000+ high-resolution images across 15 object/texture categories",
+      "declared_license": "CC BY-NC-SA 4.0",
+      "status": "research_only_exclude_commercial_without_permission",
+      "url": "https://www.mvtec.com/research-teaching/datasets/mvtec-ad",
+      "notes": "Non-commercial benchmark; do not use in commercial training without separate permission."
+    }
+  ]
+}
