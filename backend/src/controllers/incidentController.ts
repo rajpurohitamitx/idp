@@ -7,7 +7,7 @@ import { incidentCreateSchema, incidentUpdateSchema, resolveSchema } from '../va
 export const listIncidents = h(async (req, res) => {
   const { status, severity, location, from, to } = req.query as Record<string, string | undefined>;
   const incidents = await prisma.incident.findMany({
-    where: { status: status as any, severity: severity as any, location: location ? { contains: location, mode: 'insensitive' } : undefined, detectedAt: from || to ? { gte: from ? new Date(from) : undefined, lte: to ? new Date(to) : undefined } : undefined },
+    where: { isDemo: false, status: status as any, severity: severity as any, location: location ? { contains: location, mode: 'insensitive' } : undefined, detectedAt: from || to ? { gte: from ? new Date(from) : undefined, lte: to ? new Date(to) : undefined } : undefined },
     orderBy: { detectedAt: 'desc' }, take: 200,
   });
   ok(res, incidents);

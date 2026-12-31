@@ -8,7 +8,7 @@ import { ingestImage } from '../services/camera/imageIngestService';
 
 const safe = (c: any) => ({ id: c.id, cameraId: c.cameraId, name: c.name, location: c.location, streamUrl: c.streamUrl, status: c.status, deviceId: c.deviceId, isEntryCamera: c.isEntryCamera, captureIntervalSeconds: c.captureIntervalSeconds, lastHeartbeat: c.lastHeartbeat });
 
-export const listCameras = h(async (_req, res) => ok(res, (await prisma.camera.findMany({ orderBy: { createdAt: 'desc' } })).map(safe)));
+export const listCameras = h(async (_req, res) => ok(res, (await prisma.camera.findMany({ where: { isDemo: false }, orderBy: { createdAt: 'desc' } })).map(safe)));
 export const getCamera = h(async (req, res) => {
   const c = await prisma.camera.findUnique({ where: { cameraId: req.params.id }, include: { images: { orderBy: { capturedAt: 'desc' }, take: 1, include: { analysis: true } } } });
   if (!c) throw notFound(); ok(res, { ...safe(c), latestImage: c.images[0] ?? null });
